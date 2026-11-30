@@ -9,6 +9,7 @@ import {
 } from '@sistema-dental/contracts';
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsEmail,
   IsIn,
   IsOptional,
@@ -33,6 +34,7 @@ export const DIAL_CODES = PHONE_COUNTRIES.map((c) => c.dialCode);
 export const GIVEN_NAMES_MESSAGE = 'Escribe tu nombre.';
 export const FIRST_SURNAME_MESSAGE = 'Escribe tu primer apellido.';
 export const COUNTRY_MESSAGE = 'Elige el país del celular.';
+const GUARDIAN_NAME_MESSAGE = 'El nombre del apoderado admite hasta 120 caracteres.';
 const PHONE_MESSAGE = 'El celular es obligatorio.';
 const EMAIL_MESSAGE = 'El correo no es válido.';
 const DATE_MESSAGE = 'La fecha de nacimiento debe tener el formato AAAA-MM-DD.';
@@ -104,6 +106,24 @@ export class CreatePatientDto implements CreatePatientRequest {
   @IsString()
   @MaxLength(30, { message: 'El celular del apoderado es demasiado largo.' })
   guardianPhone?: string | null;
+
+  @IsOptional()
+  @IsBoolean({ message: 'Indica si el paciente es menor de edad.' })
+  isMinor?: boolean;
+
+  @IsOptional()
+  @Transform(trimOrNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsString({ message: GUARDIAN_NAME_MESSAGE })
+  @MaxLength(120, { message: GUARDIAN_NAME_MESSAGE })
+  guardianName?: string | null;
+
+  @IsOptional()
+  @Transform(trimOrNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsString({ message: 'El CI del apoderado no es válido.' })
+  @MaxLength(30, { message: 'El CI del apoderado es demasiado largo.' })
+  guardianCi?: string | null;
 }
 
 export class UpdatePatientDto implements UpdatePatientRequest {
@@ -171,4 +191,22 @@ export class UpdatePatientDto implements UpdatePatientRequest {
   @IsString()
   @MaxLength(30, { message: 'El celular del apoderado es demasiado largo.' })
   guardianPhone?: string | null;
+
+  @IsOptional()
+  @IsBoolean({ message: 'Indica si el paciente es menor de edad.' })
+  isMinor?: boolean;
+
+  @IsOptional()
+  @Transform(trimOrNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsString({ message: GUARDIAN_NAME_MESSAGE })
+  @MaxLength(120, { message: GUARDIAN_NAME_MESSAGE })
+  guardianName?: string | null;
+
+  @IsOptional()
+  @Transform(trimOrNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsString({ message: 'El CI del apoderado no es válido.' })
+  @MaxLength(30, { message: 'El CI del apoderado es demasiado largo.' })
+  guardianCi?: string | null;
 }

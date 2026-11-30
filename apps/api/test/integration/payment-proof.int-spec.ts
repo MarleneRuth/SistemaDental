@@ -43,7 +43,8 @@ describe('comprobante de pago (T-07, PostgreSQL real)', () => {
           birthDate: '1990-05-20',
         };
     registered.add(cel);
-    const minutes = 8 * 60 + (seq - 1) * 45;
+    const minutes = 8 * 60 + ((seq - 1) % 20) * 45; // 20 franjas por día (08:00–23:00)
+    const dayOffset = 20 + Math.floor((seq - 1) / 20);
     const hhmm = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
     const res = await ctx
       .http()
@@ -51,7 +52,7 @@ describe('comprobante de pago (T-07, PostgreSQL real)', () => {
       .set('Origin', TEST_WEB_ORIGIN)
       .send({
         treatmentId,
-        startsAt: at(addDays(20), hhmm),
+        startsAt: at(addDays(dayOffset), hhmm),
         patient,
       })
       .expect(201);
@@ -85,15 +86,111 @@ describe('comprobante de pago (T-07, PostgreSQL real)', () => {
       .expect(201);
     await ctx
       .http()
+      .post('/api/v1/admin/availability-intervals')
+      .set('Origin', TEST_WEB_ORIGIN)
+      .set('Cookie', cookie)
+      .send({ serviceDate: addDays(21), startsLocal: '08:00', endsLocal: '23:00' })
+      .expect(201);
+    await ctx
+      .http()
       .patch('/api/v1/admin/clinic-settings')
       .set('Origin', TEST_WEB_ORIGIN)
       .set('Cookie', cookie)
-      .send({ paymentQrRef: 'https://ejemplo.test/qr.png', whatsappPhone: '+59170000000' })
+      .send({
+        paymentQrRef: 'https://ejemplo.test/qr.png',
+        whatsappPhone: '+59170000000',
+        address: 'Calle Ficticia 123, Santa Cruz',
+      })
       .expect(200);
   });
 
   afterAll(async () => {
     await ctx?.close();
+  });
+
+  describe('página de la reserva (GET /appointments/:id)', () => {
+    const detail = (id: string) => ctx.http().get(`/api/v1/appointments/${id}`);
+
+    it('es pública y devuelve solo lo mínimo, con la dirección y el WhatsApp del consultorio', async () => {
+      const booking = await reserve();
+      const res = await detail(booking.id).expect(200);
+      expect(Object.keys(res.body).sort()).toEqual([
+        'clinic',
+        'endsAt',
+        'holdExpired',
+        'id',
+        'paymentReceived',
+        'startsAt',
+        'status',
+        'treatmentName',
+      ]);
+      expect(res.body).toMatchObject({
+        id: booking.id,
+        treatmentName: booking.treatmentName,
+        startsAt: booking.startsAt,
+        endsAt: booking.endsAt,
+        status: 'por_pagar',
+        paymentReceived: false,
+        holdExpired: false,
+        clinic: { address: 'Calle Ficticia 123, Santa Cruz', whatsappPhone: '+59170000000' },
+      });
+      // Nada del paciente: ni nombre, ni celular, ni correo
+      expect(JSON.stringify(res.body)).not.toMatch(/Comprobante|7400|ejemplo\.test/);
+    });
+
+    it('indica el comprobante recibido y la confirmación', async () => {
+      const booking = await reserve();
+      await send(booking.id, `DET-${seq}`).expect(201);
+      expect((await detail(booking.id).expect(200)).body).toMatchObject({
+        status: 'por_pagar',
+        paymentReceived: true,
+        holdExpired: false,
+      });
+      await ctx
+        .http()
+        .post(`/api/v1/admin/appointments/${booking.id}/confirm-payment`)
+        .set('Origin', TEST_WEB_ORIGIN)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect((await detail(booking.id).expect(200)).body.status).toBe('confirmada');
+    });
+
+    it('distingue la reserva vencida de la cancelada por la doctora', async () => {
+      const late = await reserve();
+      await expire(late.id);
+      expect((await detail(late.id).expect(200)).body).toMatchObject({
+        status: 'por_pagar',
+        holdExpired: true,
+      });
+      await ctx.db.query(
+        `UPDATE appointment SET status = 'cancelada', cancel_reason = 'Reserva vencida',
+                canceled_at = now() WHERE id = $1`,
+        [late.id],
+      );
+      expect((await detail(late.id).expect(200)).body).toMatchObject({
+        status: 'cancelada',
+        holdExpired: true,
+      });
+
+      const canceled = await reserve();
+      await ctx
+        .http()
+        .post(`/api/v1/admin/appointments/${canceled.id}/cancel`)
+        .set('Origin', TEST_WEB_ORIGIN)
+        .set('Cookie', cookie)
+        .send({ reason: 'Pidió cancelar' })
+        .expect(200);
+      expect((await detail(canceled.id).expect(200)).body).toMatchObject({
+        status: 'cancelada',
+        holdExpired: false,
+      });
+    });
+
+    it('404 genérico si no existe y 400 si el identificador no es válido', async () => {
+      const res = await detail('3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e').expect(404);
+      expect(res.body.message).toBe('No encontramos esa reserva.');
+      await detail('no-es-uuid').expect(400);
+    });
   });
 
   it('la reserva devuelve el QR y el WhatsApp para pagar', async () => {

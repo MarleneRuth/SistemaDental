@@ -48,6 +48,9 @@ export const NEW_ALREADY_EXISTS =
 export const WEB_REGISTRATION_FAILED = 'No pudimos registrar tus datos. Escríbenos por WhatsApp.';
 export const PATIENT_CI_CONSTRAINT = 'patient_ci_uq';
 const GUARDIAN_REQUIRED = 'Un paciente menor de edad necesita el celular de su apoderado.';
+const GUARDIAN_IDENTITY_REQUIRED =
+  'Un paciente menor de edad necesita el nombre y el CI de su apoderado.';
+const GUARDIAN_CI_INVALID = 'El CI del apoderado solo admite números, letras y guion (4 a 20).';
 const BIRTH_INVALID = 'La fecha de nacimiento no es válida.';
 const BIRTH_FUTURE = 'La fecha de nacimiento no puede ser futura.';
 const MIN_BIRTH_YEAR = 1900;
@@ -90,6 +93,8 @@ export function toAdminPatient(p: Patient): AdminPatient {
     isMinor: p.isMinor,
     guardianPhoneCountryCode: p.guardianPhoneCountryCode,
     guardianPhone: p.guardianPhone,
+    guardianName: p.guardianName,
+    guardianCi: p.guardianCi,
     origin: p.origin,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
@@ -117,6 +122,8 @@ function changedFields(before: Patient, after: Patient) {
     'birthDate',
     'guardianPhoneCountryCode',
     'guardianPhone',
+    'guardianName',
+    'isMinor',
   ] as const;
   const beforeChanged: Record<string, unknown> = {};
   const afterChanged: Record<string, unknown> = {};
@@ -128,6 +135,9 @@ function changedFields(before: Patient, after: Patient) {
   }
   if (before.ci !== after.ci) {
     afterChanged.ciChanged = true;
+  }
+  if (before.guardianCi !== after.guardianCi) {
+    afterChanged.guardianCiChanged = true;
   }
   return { beforeChanged, afterChanged, any: Object.keys(afterChanged).length > 0 };
 }
@@ -174,20 +184,35 @@ function applyRules(patient: Patient): void {
       throw new BadRequestException(CI_INVALID);
     }
   }
-  if (patient.birthDate === null) {
-    patient.isMinor = false;
-    return;
+  patient.guardianName = patient.guardianName
+    ? patient.guardianName.trim().replace(/\s+/g, ' ') || null
+    : null;
+  if (patient.guardianCi !== null) {
+    patient.guardianCi = normalizeCi(patient.guardianCi) || null;
+    if (patient.guardianCi !== null && !CI_PATTERN.test(patient.guardianCi)) {
+      throw new BadRequestException(GUARDIAN_CI_INVALID);
+    }
   }
-  const today = todayInClinicTimeZone();
-  if (!isRealDate(patient.birthDate) || Number(patient.birthDate.slice(0, 4)) < MIN_BIRTH_YEAR) {
-    throw new BadRequestException(BIRTH_INVALID);
+  // Si hay fecha de nacimiento, ella decide; si no, vale la casilla «menor» (V-28).
+  if (patient.birthDate !== null) {
+    const today = todayInClinicTimeZone();
+    if (!isRealDate(patient.birthDate) || Number(patient.birthDate.slice(0, 4)) < MIN_BIRTH_YEAR) {
+      throw new BadRequestException(BIRTH_INVALID);
+    }
+    if (patient.birthDate > today) {
+      throw new BadRequestException(BIRTH_FUTURE);
+    }
+    patient.isMinor = isMinorOn(patient.birthDate, today);
   }
-  if (patient.birthDate > today) {
-    throw new BadRequestException(BIRTH_FUTURE);
-  }
-  patient.isMinor = isMinorOn(patient.birthDate, today);
   if (patient.isMinor && patient.guardianPhone === null) {
     throw new BadRequestException(GUARDIAN_REQUIRED);
+  }
+}
+
+/** Panel (V-28): un menor necesita nombre y CI del apoderado. La reserva web no lo exige. */
+function assertGuardianIdentity(patient: Patient): void {
+  if (patient.isMinor && (!patient.guardianName || !patient.guardianCi)) {
+    throw new BadRequestException(GUARDIAN_IDENTITY_REQUIRED);
   }
 }
 
@@ -316,6 +341,8 @@ export class PatientsService {
     patient.birthDate = input.birthDate;
     patient.guardianPhoneCountryCode = input.guardianPhoneCountryCode ?? null;
     patient.guardianPhone = input.guardianPhone ?? null;
+    patient.guardianName = null;
+    patient.guardianCi = null;
     patient.origin = 'web';
     patient.updatedBy = null;
     patient.isMinor = false;
@@ -367,10 +394,13 @@ export class PatientsService {
     patient.birthDate = dto.birthDate ?? null;
     patient.guardianPhoneCountryCode = dto.guardianPhoneCountryCode ?? null;
     patient.guardianPhone = dto.guardianPhone ?? null;
+    patient.guardianName = dto.guardianName ?? null;
+    patient.guardianCi = dto.guardianCi ?? null;
     patient.origin = 'dentist';
     patient.updatedBy = actorUserId;
-    patient.isMinor = false;
+    patient.isMinor = dto.isMinor ?? false;
     applyRules(patient);
+    assertGuardianIdentity(patient);
     try {
       return await this.dataSource.transaction(async (manager) => {
         const saved = await manager.getRepository(Patient).save(patient);
@@ -422,7 +452,11 @@ export class PatientsService {
           current.guardianPhoneCountryCode = dto.guardianPhoneCountryCode;
         }
         if (dto.guardianPhone !== undefined) current.guardianPhone = dto.guardianPhone;
+        if (dto.guardianName !== undefined) current.guardianName = dto.guardianName;
+        if (dto.guardianCi !== undefined) current.guardianCi = dto.guardianCi;
+        if (dto.isMinor !== undefined) current.isMinor = dto.isMinor;
         applyRules(current);
+        assertGuardianIdentity(current);
         current.updatedBy = actorUserId;
         const saved = await repo.save(current);
         const changes = changedFields(before, saved);

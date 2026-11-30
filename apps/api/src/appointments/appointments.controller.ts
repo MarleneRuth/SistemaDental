@@ -1,8 +1,9 @@
-import { Body, Controller, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import type {
   PaymentProofReceived,
   PublicAppointmentSummary,
   PublicBooking,
+  PublicBookingDetail,
 } from '@sistema-dental/contracts';
 import type { Request } from 'express';
 import { Public } from '../auth/auth.decorators';
@@ -32,6 +33,15 @@ export class PublicAppointmentsController {
   @HttpCode(200)
   lookup(@Body() dto: PublicLookupDto, @Req() req: Request): Promise<PublicAppointmentSummary[]> {
     return this.lookups.lookup(dto, { requestId: getRequestId(req), ip: req.ip });
+  }
+
+  /** Página de la reserva: lo mínimo, con el `id` (UUID v4) como llave; 404 genérico. */
+  @Public()
+  @Get(':id')
+  detail(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+  ): Promise<PublicBookingDetail> {
+    return this.appointments.getPublicDetail(id);
   }
 
   /** El paciente escribe su número de comprobante; el `id` de la reserva hace de llave. */

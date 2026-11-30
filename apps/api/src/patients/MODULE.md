@@ -13,6 +13,7 @@ Pacientes de la clínica. Los crea la doctora desde el panel (origen `dentist`);
 - Identidad: índice único `patient_identity_uq` = claves de nombres y apellidos + país + celular (409 si se repite). Mismo celular con otro nombre = otro paciente + aviso `SHARED_PHONE_WARNING`.
 - Celular con país (`phoneCountryCode`: 591, 54, 55, 56, 51, 595, 1, 34): se guarda el número nacional; Bolivia exactamente 8 dígitos, los demás 6–14; si pegan el prefijo del país se quita.
 - CI (V-26): opcional en el panel; mayúsculas, sin espacios ni puntos, `^[0-9A-Z-]{4,20}$`; único si existe (`patient_ci_uq` → 409 «Ese CI ya pertenece a otro paciente.»). Nunca en la auditoría (solo `ciChanged: true`).
+- Menores (V-28, PROPUESTA): si hay `birthDate`, ella decide `isMinor` (la casilla `isMinor` se ignora); sin fecha, vale la casilla. Todo menor exige celular del apoderado; además, en el **panel** (`create`/`update`) exige `guardianName` y `guardianCi` (400 «Un paciente menor de edad necesita el nombre y el CI de su apoderado.»). La reserva web no los pide. `guardianCi` se normaliza como el CI y en la auditoría solo queda `guardianCiChanged: true`.
 - Búsqueda pública (`patient-lookup.ts`): primer nombre o todos los nombres + primer apellido + país + celular propio o del apoderado. La usan «Mis consultas» y la reserva de quien vuelve.
 - Menor de 18 (hora de La Paz): exige `guardianPhone` (CHECK en base + 400 en servicio).
 - `is_minor` se guarda y se recalcula al editar; puede quedar desactualizado cuando cumple 18 hasta la próxima edición (supuesto documentado).

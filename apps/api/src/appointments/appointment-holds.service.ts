@@ -11,6 +11,9 @@ import { AuditService, RequestContext } from '../audit/audit.service';
  * (creadas por el dentista) y las confirmadas no se tocan.
  * Una reserva con comprobante enviado (T-07) no vence: espera la confirmación de la doctora.
  */
+/** Motivo que se guarda al cancelar una reserva vencida (sin autor: lo hace el sistema). */
+export const HOLD_EXPIRED_REASON = 'Reserva vencida';
+
 @Injectable()
 export class AppointmentHoldsService {
   constructor(private readonly audit: AuditService) {}
@@ -28,7 +31,7 @@ export class AppointmentHoldsService {
   ): Promise<string[]> {
     const [rows] = await manager.query<[{ id: string }[], number]>(
       `UPDATE appointment
-          SET status = 'cancelada', cancel_reason = 'Reserva vencida',
+          SET status = 'cancelada', cancel_reason = $3,
               canceled_at = now(), updated_at = now()
         WHERE status = 'por_pagar' AND hold_expires_at < now()
           AND NOT EXISTS (SELECT 1 FROM payment_proof pp WHERE pp.appointment_id = appointment.id)
@@ -36,7 +39,7 @@ export class AppointmentHoldsService {
                tstzrange(starts_at, ends_at, '[)') &&
                tstzrange($1::timestamptz, $1::timestamptz + make_interval(mins => $2::int), '[)'))
         RETURNING id`,
-      [slotStartsAt ?? null, SLOT_MINUTES],
+      [slotStartsAt ?? null, SLOT_MINUTES, HOLD_EXPIRED_REASON],
     );
     for (const row of rows) {
       await this.audit.record(

@@ -11,7 +11,11 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import type { AvailabilityInterval, AvailableSlotsResponse } from '@sistema-dental/contracts';
+import type {
+  AvailabilityInterval,
+  AvailableDaysResponse,
+  AvailableSlotsResponse,
+} from '@sistema-dental/contracts';
 import type { Request } from 'express';
 import { CurrentAuth, Public } from '../auth/auth.decorators';
 import type { AuthContext } from '../auth/auth.types';
@@ -31,6 +35,16 @@ export class PublicAvailabilityController {
   @Get('slots')
   slots(@Query('date') date?: string): Promise<AvailableSlotsResponse> {
     return this.availability.listSlots(typeof date === 'string' ? date : '');
+  }
+
+  /** Días con horarios libres entre dos fechas (selector de días de la reserva). */
+  @Public()
+  @Get('days')
+  days(@Query('from') from?: string, @Query('to') to?: string): Promise<AvailableDaysResponse> {
+    return this.availability.listDays(
+      typeof from === 'string' ? from : '',
+      typeof to === 'string' ? to : '',
+    );
   }
 }
 

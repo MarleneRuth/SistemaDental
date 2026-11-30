@@ -30,6 +30,9 @@ export class ClinicSettingsRow {
   @Column({ name: 'whatsapp_phone', type: 'varchar', length: 16, nullable: true })
   whatsappPhone!: string | null;
 
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  address!: string | null;
+
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
 

@@ -42,6 +42,13 @@ Citas. Por ahora solo la reserva pública; la agenda del dentista (T-10) y los c
 - La reserva (`PublicBooking`) devuelve `paymentQrRef` y `whatsappPhone` para mostrar el QR y el botón de ayuda. La imagen del QR no se guarda en el repositorio: es un enlace o ruta.
 - Auditoría `payment_proof_submitted` (actor anónimo), sin el número de comprobante.
 
+## Página de la reserva (/reserva/[id])
+
+- `GET /api/v1/appointments/:id` (sin sesión, `PublicBookingDetail`): el `id` (UUID v4, solo lo recibe quien reservó) hace de llave, igual que el comprobante. Devuelve solo `treatmentName`, `startsAt`, `endsAt`, `status`, `paymentReceived`, `holdExpired` y `clinic` (`address`, `whatsappPhone`). Nada del paciente ni nada clínico. 404 genérico («No encontramos esa reserva.»); id mal formado → 400.
+- `holdExpired` es derivado, no un estado nuevo: `por_pagar` sin comprobante con plazo vencido, o `cancelada` por el vencimiento automático (sin `canceled_by` y con `cancel_reason = HOLD_EXPIRED_REASON`, el texto que escribe `AppointmentHoldsService`).
+- La web (`apps/web/src/app/reserva/[id]`) muestra el estado («Comprobante recibido, pendiente de confirmación», «Confirmada», cancelada o vencida), y los botones Agregar al calendario (`.ics` armado en el navegador, en UTC, 45 min), Google Calendar, Llamar (`tel:`) y Cómo llegar (búsqueda de Google Maps, sin API ni claves). Sin dirección o sin teléfono, el botón correspondiente no aparece.
+- La reserva web (`/reservar`) es un asistente paso a paso (servicio → ¿ya te atendiste? → datos → fecha y hora → pago) que usa `GET /availability/days`, `GET /availability/slots`, `POST /appointments` y `POST /appointments/:id/payment-proof`; al aceptarse el comprobante lleva a `/reserva/[id]`. Los mensajes `BOOKING_SLOT_UNAVAILABLE` y `BOOKING_NO_TREATMENT` viven en `contracts` para que la web vuelva al paso correcto.
+
 ## Mis consultas (T-09)
 
 - `POST /api/v1/appointments/lookup` (sin sesión): `{ firstName, firstSurname, phoneCountryCode, phone }` → 200 con la lista `PublicAppointmentSummary` (`startsAt`, `endsAt`, `treatmentName`, `status`, `depositCents`, `paymentReceived`). Nada clínico, sin ids y sin datos de otras personas.

@@ -34,6 +34,7 @@ export function toClinicSettings(row: ClinicSettingsRow): ClinicSettings {
     currency: CURRENCY,
     paymentQrRef: row.paymentQrRef,
     whatsappPhone: row.whatsappPhone,
+    address: row.address,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -45,6 +46,7 @@ function auditSnapshot(row: ClinicSettingsRow): Record<string, unknown> {
     depositCents: row.depositCents,
     paymentQrRef: row.paymentQrRef,
     whatsappPhone: row.whatsappPhone,
+    address: row.address,
   };
 }
 
@@ -91,6 +93,7 @@ export class ClinicService {
       consultationPriceCents: row.consultationPriceCents,
       depositCents: row.depositCents,
       whatsappPhone: row.whatsappPhone,
+      address: row.address,
     };
   }
 
@@ -115,6 +118,7 @@ export class ClinicService {
         }
         if (dto.depositCents !== undefined) current.depositCents = dto.depositCents;
         if (dto.paymentQrRef !== undefined) current.paymentQrRef = dto.paymentQrRef;
+        if (dto.address !== undefined) current.address = dto.address;
         if (dto.whatsappPhone !== undefined) {
           assertValidWhatsapp(dto.whatsappPhone);
           current.whatsappPhone = dto.whatsappPhone;

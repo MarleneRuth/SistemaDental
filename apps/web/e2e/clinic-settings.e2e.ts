@@ -39,6 +39,7 @@ test.describe('configuración de la clínica', () => {
     await page.getByLabel('Referencia del QR de pago').fill('https://ejemplo.test/qr.png');
     await expect(page.getByLabel('Código del país del WhatsApp')).toHaveValue('591');
     await page.getByLabel('WhatsApp del consultorio').fill('70000000');
+    await page.getByLabel('Dirección del consultorio').fill('Calle Ficticia 123, Santa Cruz');
     await save.click();
     await expect(page.getByRole('status')).toContainText('Configuración guardada.');
 
@@ -49,6 +50,9 @@ test.describe('configuración de la clínica', () => {
       'https://ejemplo.test/qr.png',
     );
     await expect(page.getByLabel('WhatsApp del consultorio')).toHaveValue('70000000');
+    await expect(page.getByLabel('Dirección del consultorio')).toHaveValue(
+      'Calle Ficticia 123, Santa Cruz',
+    );
     // El portal enlaza al WhatsApp con el código de Bolivia
     await page.goto('/');
     await expect(page.locator('a[href^="https://wa.me/59170000000"]').first()).toBeAttached();

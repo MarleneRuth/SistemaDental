@@ -61,6 +61,7 @@ describe('configuración de la clínica (T-01, PostgreSQL real)', () => {
         consultationPriceCents: 3000,
         depositCents: 1000,
         whatsappPhone: null,
+        address: null,
       } satisfies PublicClinicInfo);
     });
 
@@ -70,6 +71,7 @@ describe('configuración de la clínica (T-01, PostgreSQL real)', () => {
         .expect(200);
       const res = await ctx.http().get('/api/v1/clinic').expect(200);
       expect(Object.keys(res.body).sort()).toEqual([
+        'address',
         'consultationPriceCents',
         'depositCents',
         'whatsappPhone',
@@ -166,6 +168,29 @@ describe('configuración de la clínica (T-01, PostgreSQL real)', () => {
       });
       const cleared = await admin().patch({ paymentQrRef: '   ', whatsappPhone: '' }).expect(200);
       expect(cleared.body).toMatchObject({ paymentQrRef: null, whatsappPhone: null });
+    });
+
+    it('guarda la dirección (sin espacios de más), la muestra en el portal y la audita', async () => {
+      const res = await admin()
+        .patch({ address: '  Calle Ficticia 123, Santa Cruz de la Sierra  ' })
+        .expect(200);
+      expect(res.body.address).toBe('Calle Ficticia 123, Santa Cruz de la Sierra');
+      const pub = await ctx.http().get('/api/v1/clinic').expect(200);
+      expect(pub.body.address).toBe('Calle Ficticia 123, Santa Cruz de la Sierra');
+      const [row] = await ctx.db.query(
+        `SELECT after_json FROM audit_log WHERE entity_type = 'clinic_settings'
+          ORDER BY occurred_at DESC LIMIT 1`,
+      );
+      expect(row.after_json.address).toBe('Calle Ficticia 123, Santa Cruz de la Sierra');
+      const cleared = await admin().patch({ address: '   ' }).expect(200);
+      expect(cleared.body.address).toBeNull();
+    });
+
+    it('rechaza una dirección demasiado larga (400)', async () => {
+      const res = await admin()
+        .patch({ address: 'x'.repeat(201) })
+        .expect(400);
+      expect(res.body.message).toEqual(['La dirección admite hasta 200 caracteres.']);
     });
 
     it('rechaza un WhatsApp con formato inválido (400)', async () => {

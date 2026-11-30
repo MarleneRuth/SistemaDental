@@ -202,6 +202,46 @@ describe('citas y horarios libres (T-03, PostgreSQL real)', () => {
     });
   });
 
+  describe('días con horarios libres (GET /availability/days)', () => {
+    const DAYS = '/api/v1/availability/days';
+    const days = (from: string, to: string) => ctx.http().get(`${DAYS}?from=${from}&to=${to}`);
+
+    it('es público y devuelve solo los días con al menos una franja libre', async () => {
+      const [libre, lleno, sinIntervalo] = [addDays(400), addDays(401), addDays(402)];
+      await interval(libre, '08:00', '09:30');
+      await interval(lleno, '08:00', '08:45');
+      await appointment(lleno, '08:00', 'confirmada');
+      const res = await days(libre, sinIntervalo).expect(200);
+      expect(res.body).toEqual({ from: libre, to: sinIntervalo, days: [libre] });
+    });
+
+    it('un día con reserva vigente que ocupa su única franja no aparece; si vence, sí', async () => {
+      const day = addDays(403);
+      await interval(day, '10:00', '10:45');
+      await appointment(day, '10:00', 'por_pagar', 5);
+      expect((await days(day, day).expect(200)).body.days).toEqual([]);
+      await ctx.db.query(
+        `UPDATE appointment SET hold_expires_at = now() - interval '1 minute'
+          WHERE starts_at = ($1::date + time '10:00') AT TIME ZONE 'America/La_Paz'`,
+        [day],
+      );
+      expect((await days(day, day).expect(200)).body.days).toEqual([day]);
+    });
+
+    it('nunca ofrece hoy ni días pasados (el rango se recorta a mañana)', async () => {
+      const res = await days(addDays(-5), addDays(0)).expect(200);
+      expect(res.body.days).toEqual([]);
+    });
+
+    it('valida las fechas y el rango (400)', async () => {
+      await ctx.http().get(DAYS).expect(400);
+      await days('2033-02-30', '2033-03-05').expect(400);
+      await days(addDays(10), addDays(5)).expect(400);
+      await days(addDays(10), addDays(10 + 62)).expect(400);
+      await days(addDays(10), addDays(10 + 61)).expect(200);
+    });
+  });
+
   describe('T-02: no dejar fuera una cita confirmada', () => {
     const admin = (id: string) => `${INTERVALS}/${id}`;
     const patch = (id: string, body: object) =>

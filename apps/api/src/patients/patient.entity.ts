@@ -65,6 +65,12 @@ export class Patient {
   @Column({ name: 'guardian_phone_country_code', type: 'varchar', length: 4, nullable: true })
   guardianPhoneCountryCode!: PhoneDialCode | null;
 
+  @Column({ name: 'guardian_name', type: 'varchar', length: 120, nullable: true })
+  guardianName!: string | null;
+
+  @Column({ name: 'guardian_ci', type: 'varchar', length: 20, nullable: true })
+  guardianCi!: string | null;
+
   @Column({ name: 'guardian_phone', type: 'varchar', length: 15, nullable: true })
   guardianPhone!: string | null;
 

@@ -44,6 +44,7 @@ export async function setClinicSettings(
     depositCents?: number;
     whatsappPhone?: string | null;
     paymentQrRef?: string | null;
+    address?: string | null;
   },
 ): Promise<void> {
   const res = await page.request.patch('/api/v1/admin/clinic-settings', {

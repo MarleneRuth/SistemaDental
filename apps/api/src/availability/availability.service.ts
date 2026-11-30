@@ -8,8 +8,10 @@ import {
   AVAILABILITY_MIN_MINUTES,
   CLINIC_TIME_ZONE,
   SLOT_MINUTES,
+  AVAILABLE_DAYS_MAX_RANGE_DAYS,
   todayInClinicTimeZone,
   type AvailabilityInterval as AvailabilityIntervalView,
+  type AvailableDaysResponse,
   type AvailableSlotsResponse,
 } from '@sistema-dental/contracts';
 import { DataSource, EntityManager, QueryFailedError } from 'typeorm';
@@ -21,6 +23,39 @@ import type {
 import { AvailabilityInterval } from './availability-interval.entity';
 
 const NOT_FOUND = 'El intervalo de atención no existe.';
+const DAYS_ORDER = 'La fecha inicial no puede ser posterior a la final.';
+const DAYS_RANGE = `Consulta como máximo ${AVAILABLE_DAYS_MAX_RANGE_DAYS} días a la vez.`;
+
+/**
+ * Franjas de 45 min de cada intervalo ($2 = huso de La Paz, $3 = minutos de la franja). La usan
+ * `listSlots` y `listDays`, para que «día con horarios» y «horarios del día» no se contradigan.
+ */
+const FREE_SLOTS_FROM = `availability_interval ai
+        CROSS JOIN LATERAL generate_series(
+                (ai.service_date + ai.starts_local) AT TIME ZONE $2::text,
+                ((ai.service_date + ai.ends_local) AT TIME ZONE $2::text)
+                  - make_interval(mins => $3::int),
+                make_interval(mins => $3::int)) AS s(starts_at)`;
+
+/**
+ * Franja futura y libre: ocupan franja `confirmada`, `completada`, `no_asistio` y las
+ * `por_pagar` con reserva vigente, sin plazo o con comprobante enviado.
+ */
+const FREE_SLOT_WHERE = `s.starts_at > now()
+          AND NOT EXISTS (
+                SELECT 1 FROM appointment a
+                 WHERE (a.status IN ('confirmada', 'completada', 'no_asistio')
+                        OR (a.status = 'por_pagar'
+                            AND (a.hold_expires_at IS NULL OR a.hold_expires_at >= now()
+                                 OR EXISTS (SELECT 1 FROM payment_proof pp
+                                             WHERE pp.appointment_id = a.id))))
+                   AND a.starts_at < s.starts_at + make_interval(mins => $3::int)
+                   AND a.ends_at > s.starts_at)`;
+
+/** Días entre dos fechas `AAAA-MM-DD` (b - a). */
+function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+}
 const OVERLAP = 'Ya existe un intervalo de atención que se superpone con ese horario.';
 const INVALID_DATE = 'La fecha no es válida.';
 const INVALID_ORDER = 'La hora de fin debe ser posterior a la hora de inicio.';
@@ -191,23 +226,9 @@ export class AvailabilityService {
     const rows: { starts_at: Date; starts_local: string }[] = await this.dataSource.query(
       `SELECT s.starts_at,
               to_char(s.starts_at AT TIME ZONE $2::text, 'HH24:MI') AS starts_local
-         FROM availability_interval ai
-        CROSS JOIN LATERAL generate_series(
-                (ai.service_date + ai.starts_local) AT TIME ZONE $2::text,
-                ((ai.service_date + ai.ends_local) AT TIME ZONE $2::text)
-                  - make_interval(mins => $3::int),
-                make_interval(mins => $3::int)) AS s(starts_at)
+         FROM ${FREE_SLOTS_FROM}
         WHERE ai.service_date = $1::date
-          AND s.starts_at > now()
-          AND NOT EXISTS (
-                SELECT 1 FROM appointment a
-                 WHERE (a.status IN ('confirmada', 'completada', 'no_asistio')
-                        OR (a.status = 'por_pagar'
-                            AND (a.hold_expires_at IS NULL OR a.hold_expires_at >= now()
-                                 OR EXISTS (SELECT 1 FROM payment_proof pp
-                                             WHERE pp.appointment_id = a.id))))
-                   AND a.starts_at < s.starts_at + make_interval(mins => $3::int)
-                   AND a.ends_at > s.starts_at)
+          AND ${FREE_SLOT_WHERE}
         ORDER BY s.starts_at`,
       [date, CLINIC_TIME_ZONE, SLOT_MINUTES],
     );
@@ -218,6 +239,34 @@ export class AvailabilityService {
         startsLocal: row.starts_local,
       })),
     };
+  }
+
+  /**
+   * Portal público: días con al menos una franja libre entre `from` y `to` (inclusive), para el
+   * selector de días. Misma regla que `listSlots`; `from` anterior a mañana se recorta a mañana.
+   * Fechas inválidas, `from > to` o más de 62 días → 400.
+   */
+  async listDays(from: string, to: string): Promise<AvailableDaysResponse> {
+    if (!isRealDate(from) || !isRealDate(to)) {
+      throw new BadRequestException(INVALID_DATE);
+    }
+    if (from > to) {
+      throw new BadRequestException(DAYS_ORDER);
+    }
+    if (daysBetween(from, to) + 1 > AVAILABLE_DAYS_MAX_RANGE_DAYS) {
+      throw new BadRequestException(DAYS_RANGE);
+    }
+    const today = todayInClinicTimeZone();
+    const rows: { day: string }[] = await this.dataSource.query(
+      `SELECT DISTINCT to_char(ai.service_date, 'YYYY-MM-DD') AS day
+         FROM ${FREE_SLOTS_FROM}
+        WHERE ai.service_date BETWEEN $1::date AND $4::date
+          AND ai.service_date > $5::date
+          AND ${FREE_SLOT_WHERE}
+        ORDER BY day`,
+      [from, CLINIC_TIME_ZONE, SLOT_MINUTES, to, today],
+    );
+    return { from, to, days: rows.map((row) => row.day) };
   }
 
   async create(

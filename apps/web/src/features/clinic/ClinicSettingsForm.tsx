@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CLINIC_ADDRESS_MAX_LENGTH,
   DEPOSIT_MAX_CENTS,
   DEPOSIT_MIN_CENTS,
   PAYMENT_QR_REF_MAX_LENGTH,
@@ -57,6 +58,7 @@ export function ClinicSettingsForm({ initial, onSubmit }: Props) {
         consultationPriceCents: price,
         depositCents: deposit,
         paymentQrRef: String(form.get('qr') ?? ''),
+        address: String(form.get('address') ?? ''),
         whatsappPhone: whatsappValue(form),
       });
     } catch (err) {
@@ -117,6 +119,20 @@ export function ClinicSettingsForm({ initial, onSubmit }: Props) {
         hintClassName="hint"
         hint="El número sin el código de país. Déjalo vacío para no mostrar WhatsApp."
       />
+      <div className="field">
+        <label htmlFor={`${id}-address`}>Dirección del consultorio</label>
+        <input
+          id={`${id}-address`}
+          name="address"
+          defaultValue={initial.address ?? ''}
+          maxLength={CLINIC_ADDRESS_MAX_LENGTH}
+          autoComplete="off"
+        />
+        <span className="hint">
+          La ve el paciente cuando pregunta por la ubicación en el chat. Déjala vacía para no
+          mostrarla.
+        </span>
+      </div>
       <div className="btn-row">
         <button className="btn" type="submit" disabled={sending}>
           {sending ? 'Guardando…' : 'Guardar configuración'}

@@ -24,7 +24,14 @@ test.describe('pacientes', () => {
     async function fill(
       fullName: string,
       cellphone: string,
-      extra?: { birth?: string; guardian?: string; ci?: string },
+      extra?: {
+        birth?: string;
+        guardian?: string;
+        ci?: string;
+        minorBox?: boolean;
+        guardianName?: string;
+        guardianCi?: string;
+      },
     ) {
       const [given = '', ...rest] = fullName.split(' ');
       await createForm.getByLabel('Nombre(s)').fill(given);
@@ -32,7 +39,12 @@ test.describe('pacientes', () => {
       await createForm.getByLabel('CI (opcional)').fill(extra?.ci ?? '');
       await createForm.getByLabel('Celular', { exact: true }).fill(cellphone);
       await createForm.getByLabel('Fecha de nacimiento (opcional)').fill(extra?.birth ?? '');
-      await createForm.getByLabel('Celular del apoderado').fill(extra?.guardian ?? '');
+      if (extra?.minorBox) await createForm.getByLabel('Es menor de edad').check();
+      if (extra?.guardian !== undefined) {
+        await createForm.getByLabel('Nombre completo del apoderado').fill(extra.guardianName ?? '');
+        await createForm.getByLabel('CI del apoderado').fill(extra.guardianCi ?? '');
+        await createForm.getByLabel('Celular del apoderado').fill(extra.guardian);
+      }
       await createForm.getByRole('button', { name: 'Agregar' }).click();
     }
 
@@ -61,8 +73,33 @@ test.describe('pacientes', () => {
     await expect(createForm.locator('.alert-error')).toContainText(
       'menor de edad necesita el celular',
     );
+    // La casilla se marca sola con la fecha y aparece el apoderado
+    await createForm.getByLabel('Fecha de nacimiento (opcional)').fill(birth);
+    await expect(createForm.getByLabel('Es menor de edad')).toBeChecked();
+    await expect(createForm.getByLabel('Es menor de edad')).toBeDisabled();
     await fill(child, uniquePhone(), { birth, guardian: uniquePhone() });
+    await expect(createForm.locator('.alert-error')).toContainText(
+      'necesita el nombre y el CI de su apoderado',
+    );
+    await fill(child, uniquePhone(), {
+      birth,
+      guardian: uniquePhone(),
+      guardianName: 'Rosa Apoderada',
+      guardianCi: '7654321',
+    });
     await expect(page.getByRole('status').first()).toContainText(`«${child}» agregado.`);
+
+    // Sin fecha de nacimiento, la doctora marca la casilla a mano
+    const boxChild = `Casilla ${tag}`;
+    await createForm.getByLabel('Fecha de nacimiento (opcional)').fill('');
+    await expect(createForm.getByLabel('Celular del apoderado')).toHaveCount(0);
+    await fill(boxChild, uniquePhone(), {
+      minorBox: true,
+      guardian: uniquePhone(),
+      guardianName: 'Luis Apoderado',
+      guardianCi: '1234567',
+    });
+    await expect(page.getByRole('status').first()).toContainText(`«${boxChild}» agregado.`);
 
     // Buscar por nombre: la lista se acota
     await page.getByLabel('Buscar por nombre o celular').fill(tag);

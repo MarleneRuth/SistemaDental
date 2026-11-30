@@ -8,11 +8,15 @@ import {
 } from '@nestjs/common';
 import {
   BOOKING_HOLD_MINUTES,
+  BOOKING_NO_TREATMENT,
+  BOOKING_SLOT_UNAVAILABLE,
   CLINIC_TIME_ZONE,
   MAX_PENDING_APPOINTMENTS_PER_PATIENT,
   SLOT_MINUTES,
   normalizeReceiptNumber,
+  type AppointmentStatus,
   type BookingPatientRequest,
+  type PublicBookingDetail,
   type PaymentProofReceived,
   type PublicBooking,
 } from '@sistema-dental/contracts';
@@ -26,12 +30,12 @@ import {
   isUniqueViolation,
   violatedConstraint,
 } from '../patients/patients.service';
-import { AppointmentHoldsService } from './appointment-holds.service';
+import { AppointmentHoldsService, HOLD_EXPIRED_REASON } from './appointment-holds.service';
 import { BLOCKED, PublicLookupService } from './public-lookup.service';
 import type { CreatePublicBookingDto, SubmitPaymentProofDto } from './booking.dto';
 
-const NO_TREATMENT = 'El tratamiento no está disponible.';
-const SLOT_UNAVAILABLE = 'Ese horario ya no está disponible. Elige otro.';
+const NO_TREATMENT = BOOKING_NO_TREATMENT;
+const SLOT_UNAVAILABLE = BOOKING_SLOT_UNAVAILABLE;
 const TOO_MANY_PENDING = `Ya tienes ${MAX_PENDING_APPOINTMENTS_PER_PATIENT} consultas pendientes de pago. Completa o espera a que venzan antes de reservar otra.`;
 
 const NOT_FOUND = 'No encontramos esa reserva.';
@@ -222,6 +226,54 @@ export class AppointmentsService {
       depositCents,
       paymentQrRef: settings?.payment_qr_ref ?? null,
       whatsappPhone: settings?.whatsapp_phone ?? null,
+    };
+  }
+
+  /**
+   * Página pública de la reserva: lo mínimo para mostrarla (sin datos del paciente ni clínicos).
+   * «Vencida» se deriva: `por_pagar` sin comprobante con plazo pasado, o cancelada por el
+   * vencimiento automático (sin autor y con el motivo que escribe `AppointmentHoldsService`).
+   */
+  async getPublicDetail(id: string): Promise<PublicBookingDetail> {
+    const [row] = await this.dataSource.query<
+      {
+        id: string;
+        treatment_name: string;
+        starts_at: Date;
+        ends_at: Date;
+        status: AppointmentStatus;
+        payment_received: boolean;
+        hold_expired: boolean;
+        address: string | null;
+        whatsapp_phone: string | null;
+      }[]
+    >(
+      `SELECT a.id, t.name AS treatment_name, a.starts_at, a.ends_at, a.status,
+              EXISTS (SELECT 1 FROM payment_proof pp WHERE pp.appointment_id = a.id)
+                AS payment_received,
+              ((a.status = 'por_pagar' AND a.hold_expires_at < now()
+                AND NOT EXISTS (SELECT 1 FROM payment_proof pp WHERE pp.appointment_id = a.id))
+               OR (a.status = 'cancelada' AND a.canceled_by IS NULL
+                   AND a.cancel_reason = $2)) AS hold_expired,
+              cs.address, cs.whatsapp_phone
+         FROM appointment a
+         JOIN treatment t ON t.id = a.treatment_id
+         LEFT JOIN clinic_settings cs ON true
+        WHERE a.id = $1`,
+      [id, HOLD_EXPIRED_REASON],
+    );
+    if (!row) {
+      throw new NotFoundException(NOT_FOUND);
+    }
+    return {
+      id: row.id,
+      treatmentName: row.treatment_name,
+      startsAt: new Date(row.starts_at).toISOString(),
+      endsAt: new Date(row.ends_at).toISOString(),
+      status: row.status,
+      paymentReceived: row.payment_received,
+      holdExpired: row.hold_expired,
+      clinic: { address: row.address, whatsappPhone: row.whatsapp_phone },
     };
   }
 

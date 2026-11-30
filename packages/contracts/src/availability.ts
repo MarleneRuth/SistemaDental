@@ -50,3 +50,16 @@ export interface AvailableSlotsResponse {
   date: string;
   slots: AvailableSlot[];
 }
+
+/** Rango máximo que acepta `GET /availability/days`, en días (como la agenda). */
+export const AVAILABLE_DAYS_MAX_RANGE_DAYS = 62;
+
+/**
+ * Días con al menos una franja libre entre `from` y `to` (ambos `AAAA-MM-DD`, inclusive), para
+ * el selector de días de la reserva. Nunca incluye hoy ni el pasado (V-05).
+ */
+export interface AvailableDaysResponse {
+  from: string;
+  to: string;
+  days: string[];
+}

@@ -15,6 +15,8 @@ export interface ChatContext {
   depositText: string | null;
   /** Enlace de WhatsApp ya armado, o null si el consultorio aún no lo configuró. */
   whatsappUrl: string | null;
+  /** Dirección que cargó la doctora en Configuración; null o ausente si no hay. */
+  address?: string | null;
 }
 
 export interface ChatLink {
@@ -324,6 +326,17 @@ export function reply(message: string, ctx: ChatContext): ChatReply {
   }
 
   if (has(text, UBICACION)) {
+    if (ctx.address) {
+      return {
+        rule: 'ubicacion',
+        text:
+          `Estamos en ${ctx.address}.` +
+          (ctx.whatsappUrl
+            ? ' Si necesitas indicaciones para llegar, escríbenos por WhatsApp.'
+            : ''),
+        links: whatsapp('Pedir cómo llegar'),
+      };
+    }
     return {
       rule: 'ubicacion',
       text:

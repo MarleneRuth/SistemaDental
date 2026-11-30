@@ -146,6 +146,17 @@ test('no inventa la ubicación', () => {
   assert.doesNotMatch(r.text, /calle|avenida|av\.|zona/i);
 });
 
+test('con dirección configurada, la dice y ofrece WhatsApp para cómo llegar', () => {
+  const withAddress = { ...ctx, address: 'Calle Ficticia 123, Santa Cruz de la Sierra' };
+  const r = reply('¿Dónde quedan?', withAddress);
+  assert.equal(r.rule, 'ubicacion');
+  assert.match(r.text, /Calle Ficticia 123, Santa Cruz de la Sierra/);
+  assert.ok(hasWa(r));
+  // sin WhatsApp igual da la dirección
+  const sinWa = reply('dirección', { ...withAddress, whatsappUrl: null });
+  assert.match(sinWa.text, /Calle Ficticia 123/);
+});
+
 test('mensajes muy largos se recortan sin romperse', () => {
   assert.equal(reply('x'.repeat(100000), ctx).rule, 'defecto');
 });

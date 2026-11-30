@@ -71,6 +71,18 @@ export default function PatientRecordPage() {
                 <dt className="muted">Fecha de nacimiento</dt>
                 <dd style={{ margin: 0 }}>{formatBirthDate(record.patient.birthDate)}</dd>
               </div>
+              {record.patient.isMinor ? (
+                <>
+                  <div>
+                    <dt className="muted">Apoderado</dt>
+                    <dd style={{ margin: 0 }}>{record.patient.guardianName ?? '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="muted">CI del apoderado</dt>
+                    <dd style={{ margin: 0 }}>{record.patient.guardianCi ?? '—'}</dd>
+                  </div>
+                </>
+              ) : null}
               <div>
                 <dt className="muted">Celular del apoderado</dt>
                 <dd style={{ margin: 0 }}>

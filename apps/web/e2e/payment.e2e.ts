@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { bookThroughWizard } from './booking-helpers';
 import { createInterval, futureDate, loginAsDentist, setClinicSettings } from './helpers';
 
 /**
@@ -28,18 +29,19 @@ test.describe('pago por QR y comprobante', () => {
   });
 
   async function reserve(page: Page, hour: string, n: number) {
-    await page.goto('/reservar');
-    await page.getByLabel('Tratamiento', { exact: true }).selectOption({ label: 'Limpieza' });
-    await page.getByLabel('Fecha', { exact: true }).fill(day);
-    await page.getByRole('button', { name: hour, exact: true }).click();
-    await page.getByLabel('Nombre(s)').fill('Paciente');
-    await page.getByLabel('Primer apellido').fill(`Pago ${tag}${n}`);
-    await page.getByLabel('CI', { exact: true }).fill(`PG${tag}${n}${run}`.slice(0, 20));
-    await page.getByLabel('Celular', { exact: true }).fill(`7300${tag === 'D' ? 1 : 2}${n}00`);
-    await page.getByLabel('Correo').fill(`pago${tag}${n}@ejemplo.test`);
-    await page.getByLabel('Fecha de nacimiento').fill('1990-04-12');
-    await page.getByRole('button', { name: 'Reservar', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Tu horario está apartado');
+    await bookThroughWizard(page, {
+      day,
+      hour,
+      patient: {
+        kind: 'new',
+        givenNames: 'Paciente',
+        firstSurname: `Pago ${tag}${n}`,
+        ci: `PG${tag}${n}${run}`.slice(0, 20),
+        phone: `7300${tag === 'D' ? 1 : 2}${n}00`,
+        email: `pago${tag}${n}@ejemplo.test`,
+        birthDate: '1990-04-12',
+      },
+    });
   }
 
   test('muestra el QR, el monto y el contador, y recibe el comprobante', async ({ page }) => {
@@ -61,8 +63,9 @@ test.describe('pago por QR y comprobante', () => {
 
     await page.getByLabel('Número de comprobante').fill(`ok-${tag}${run}`);
     await page.getByRole('button', { name: 'Enviar comprobante' }).click();
-    await expect(page.getByRole('status')).toContainText('Recibimos tu comprobante');
-    await expect(page.getByRole('status')).toContainText('La doctora revisará tu pago');
+    // Lleva a la página de la reserva
+    await expect(page).toHaveURL(/\/reserva\/[0-9a-f-]{36}$/);
+    await expect(page.getByText('Comprobante recibido, pendiente de confirmación')).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -75,7 +78,7 @@ test.describe('pago por QR y comprobante', () => {
     await reserve(page, '08:45', 2);
     await page.getByLabel('Número de comprobante').fill(receipt);
     await page.getByRole('button', { name: 'Enviar comprobante' }).click();
-    await expect(page.getByRole('status')).toContainText('Recibimos tu comprobante');
+    await expect(page).toHaveURL(/\/reserva\//);
 
     await reserve(page, '09:30', 3);
     await page.getByLabel('Número de comprobante').fill(receipt.toLowerCase());
@@ -127,18 +130,7 @@ test.describe('pago por QR y comprobante', () => {
       }),
     );
     await page.clock.install({ time: Date.now() });
-    await page.goto('/reservar');
-    await page.getByLabel('Tratamiento', { exact: true }).selectOption({ label: 'Limpieza' });
-    await page.getByLabel('Fecha', { exact: true }).fill(day);
-    await page.getByRole('button', { name: '11:00', exact: true }).click();
-    await page.getByLabel('Nombre(s)').fill('Paciente');
-    await page.getByLabel('Primer apellido').fill(`Pago ${tag}5`);
-    await page.getByLabel('CI', { exact: true }).fill(`PG${tag}5${run}`.slice(0, 20));
-    await page.getByLabel('Celular', { exact: true }).fill(`7300${tag === 'D' ? 1 : 2}500`);
-    await page.getByLabel('Correo').fill(`pago${tag}5@ejemplo.test`);
-    await page.getByLabel('Fecha de nacimiento').fill('1990-04-12');
-    await page.getByRole('button', { name: 'Reservar', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Tu horario está apartado');
+    await reserve(page, '11:00', 5);
     await page.getByLabel('Número de comprobante').fill(`LATE-${tag}${run}`);
     await page.getByRole('button', { name: 'Enviar comprobante' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'WhatsApp' })).toBeVisible();

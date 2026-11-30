@@ -25,6 +25,12 @@ function withParts(body: Record<string, unknown>): Record<string, unknown> {
   if (typeof out.guardianPhone === 'string' && !('guardianPhoneCountryCode' in out)) {
     out.guardianPhoneCountryCode = '591';
   }
+  // Panel (V-28): un menor también lleva nombre y CI del apoderado. Las pruebas que no tratan
+  // de eso reciben datos por defecto; las que sí, los envían (o los anulan) a propósito.
+  if (typeof out.guardianPhone === 'string') {
+    if (!('guardianName' in out)) out.guardianName = 'Apoderado Prueba';
+    if (!('guardianCi' in out)) out.guardianCi = '4445556';
+  }
   return out;
 }
 
@@ -241,6 +247,122 @@ describe('pacientes (T-05, PostgreSQL real)', () => {
         .post({ fullName: 'Ci Segundo', phone: '70062002', ci: '7654321' })
         .expect(409);
       expect(res.body.message).toBe('Ese CI ya pertenece a otro paciente.');
+    });
+  });
+
+  describe('casilla «menor de edad» y datos del apoderado (V-28, solo panel)', () => {
+    const GUARDIAN_IDENTITY =
+      'Un paciente menor de edad necesita el nombre y el CI de su apoderado.';
+
+    it('sin fecha de nacimiento, la casilla decide y exige celular, nombre y CI del apoderado', async () => {
+      const base = { fullName: 'Casilla Menor', phone: '70071001', isMinor: true };
+      const sinCelular = await admin().post(base).expect(400);
+      expect(sinCelular.body.message).toBe(
+        'Un paciente menor de edad necesita el celular de su apoderado.',
+      );
+      const sinIdentidad = await admin()
+        .post({ ...base, guardianPhone: '70071099', guardianName: null, guardianCi: null })
+        .expect(400);
+      expect(sinIdentidad.body.message).toBe(GUARDIAN_IDENTITY);
+
+      const { patient } = await create({
+        ...base,
+        guardianPhone: '70071099',
+        guardianName: '  Rosa   Vaca ',
+        guardianCi: '7.654.321 lp',
+      });
+      expect(patient).toMatchObject({
+        isMinor: true,
+        birthDate: null,
+        guardianName: 'Rosa Vaca',
+        guardianCi: '7654321LP',
+        guardianPhone: '70071099',
+      });
+    });
+
+    it('con fecha de nacimiento, la fecha decide aunque la casilla diga otra cosa', async () => {
+      const adult = await create({
+        fullName: 'Fecha Manda',
+        phone: '70072001',
+        birthDate: yearsAgo(30),
+        isMinor: true,
+      });
+      expect(adult.patient.isMinor).toBe(false);
+
+      const res = await admin()
+        .post({
+          fullName: 'Fecha Menor',
+          phone: '70072002',
+          birthDate: yearsAgo(9),
+          isMinor: false,
+          guardianPhone: '70072099',
+          guardianName: null,
+        })
+        .expect(400);
+      expect(res.body.message).toBe(GUARDIAN_IDENTITY);
+    });
+
+    it('un CI de apoderado inválido da 400 y nunca queda en la auditoría', async () => {
+      await admin()
+        .post({
+          fullName: 'Ci Apoderado Malo',
+          phone: '70073001',
+          isMinor: true,
+          guardianPhone: '70073099',
+          guardianCi: '12_3',
+        })
+        .expect(400);
+      const { patient } = await create({
+        fullName: 'Ci Apoderado Bueno',
+        phone: '70073002',
+        isMinor: true,
+        guardianPhone: '70073098',
+        guardianCi: '8889990',
+      });
+      await admin().patch(patient.id, { guardianCi: '8889991' }).expect(200);
+      const rows = await ctx.db.query(
+        `SELECT before_json, after_json FROM audit_log
+          WHERE entity_type = 'patient' AND entity_id = $1`,
+        [patient.id],
+      );
+      expect(JSON.stringify(rows)).not.toMatch(/888999/);
+    });
+
+    it('un menor que llegó por la web sin nombre ni CI del apoderado los pide al editarlo en el panel', async () => {
+      const id = await insertPatient(ctx.db, {
+        givenNames: 'Menor',
+        firstSurname: 'Web',
+        phone: '70074001',
+        birthDate: yearsAgo(10),
+        guardianPhone: '70074099',
+        origin: 'web',
+      });
+      const res = await ctx
+        .http()
+        .patch(`${BASE}/${id}`)
+        .set('Origin', TEST_WEB_ORIGIN)
+        .set('Cookie', cookie)
+        .send({ email: 'menorweb@ejemplo.test' })
+        .expect(400);
+      expect(res.body.message).toBe(GUARDIAN_IDENTITY);
+      await ctx
+        .http()
+        .patch(`${BASE}/${id}`)
+        .set('Origin', TEST_WEB_ORIGIN)
+        .set('Cookie', cookie)
+        .send({ guardianName: 'Ana Web', guardianCi: '1112223' })
+        .expect(200);
+    });
+
+    it('quitar la casilla a un paciente sin fecha de nacimiento lo deja como adulto', async () => {
+      const { patient } = await create({
+        fullName: 'Quita Casilla',
+        phone: '70075001',
+        isMinor: true,
+        guardianPhone: '70075099',
+      });
+      const res = await admin().patch(patient.id, { isMinor: false }).expect(200);
+      expect((res.body as PatientWriteResponse).patient.isMinor).toBe(false);
     });
   });
 

@@ -1,4 +1,5 @@
 import {
+  CLINIC_ADDRESS_MAX_LENGTH,
   PAYMENT_QR_REF_MAX_LENGTH,
   WHATSAPP_PHONE_PATTERN,
   type UpdateClinicSettingsRequest,
@@ -28,6 +29,8 @@ const PRICE_MESSAGE = 'El precio de la consulta debe ser un importe en centavos 
 const DEPOSIT_MESSAGE = 'El anticipo debe ser un importe en centavos.';
 const PHONE_MESSAGE =
   'El WhatsApp debe tener solo dígitos, con + opcional al inicio (7 a 15 dígitos).';
+
+const ADDRESS_MESSAGE = `La dirección admite hasta ${CLINIC_ADDRESS_MAX_LENGTH} caracteres.`;
 
 /**
  * DTO: solo revisa el FORMATO. Los rangos de negocio (anticipo de 10 a 20 Bs, anticipo
@@ -61,4 +64,11 @@ export class UpdateClinicSettingsDto implements UpdateClinicSettingsRequest {
   @IsString({ message: PHONE_MESSAGE })
   @Matches(WHATSAPP_PHONE_PATTERN, { message: PHONE_MESSAGE })
   whatsappPhone?: string | null;
+
+  @IsOptional()
+  @Transform(trimOrNull)
+  @ValidateIf((_, value) => value !== null)
+  @IsString({ message: ADDRESS_MESSAGE })
+  @MaxLength(CLINIC_ADDRESS_MAX_LENGTH, { message: ADDRESS_MESSAGE })
+  address?: string | null;
 }

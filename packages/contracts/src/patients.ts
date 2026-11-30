@@ -37,6 +37,9 @@ export interface AdminPatient {
   /** Celular del apoderado; obligatorio si es menor. */
   guardianPhoneCountryCode: PhoneDialCode | null;
   guardianPhone: string | null;
+  /** Nombre y CI del apoderado (V-28): el panel los exige para un menor; la web no los pide. */
+  guardianName: string | null;
+  guardianCi: string | null;
   origin: PatientOrigin;
   createdAt: string;
   updatedAt: string;
@@ -51,8 +54,12 @@ export interface CreatePatientRequest {
   phone: string;
   email?: string | null;
   birthDate?: string | null;
+  /** Casilla «menor de edad»: solo cuenta si no hay fecha de nacimiento (si la hay, decide la fecha). */
+  isMinor?: boolean;
   guardianPhoneCountryCode?: PhoneDialCode | null;
   guardianPhone?: string | null;
+  guardianName?: string | null;
+  guardianCi?: string | null;
 }
 
 /** Todos los campos son opcionales: solo se cambia lo que se envía. */
@@ -65,8 +72,11 @@ export interface UpdatePatientRequest {
   phone?: string;
   email?: string | null;
   birthDate?: string | null;
+  isMinor?: boolean;
   guardianPhoneCountryCode?: PhoneDialCode | null;
   guardianPhone?: string | null;
+  guardianName?: string | null;
+  guardianCi?: string | null;
 }
 
 /** Respuesta al crear o editar: el paciente y avisos informativos (no bloquean). */

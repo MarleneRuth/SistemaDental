@@ -156,6 +156,17 @@
   background: var(--pt-mint-soft);
 }
 
+.button:disabled,
+.buttonOutline:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.button:disabled:hover {
+  background: var(--pt-pine);
+  border-color: var(--pt-pine);
+}
+
 /* ---------- Portada ---------- */
 .hero {
   display: grid;
@@ -533,6 +544,304 @@
   border-radius: 12px;
   padding: 12px 14px;
   margin-bottom: 16px;
+}
+
+/* ---------- Asistente de reserva ---------- */
+.wizard {
+  display: grid;
+  gap: 20px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: none;
+}
+
+.stepperItem {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--pt-muted);
+  position: relative;
+}
+
+.stepperItem::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: calc(-50% + 18px);
+  right: calc(50% + 18px);
+  height: 2px;
+  background: var(--pt-line);
+}
+
+.stepperItem:first-child::before {
+  display: none;
+}
+
+.stepperItem[data-state='done']::before,
+.stepperItem[data-state='current']::before {
+  background: var(--pt-pine-2);
+}
+
+.stepperNumber {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 2px solid var(--pt-line);
+  background: var(--pt-paper);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  position: relative;
+}
+
+.stepperItem[data-state='done'] .stepperNumber {
+  border-color: var(--pt-pine-2);
+  background: var(--pt-mint);
+  color: var(--pt-pine);
+}
+
+.stepperItem[data-state='current'] {
+  color: var(--pt-pine);
+  font-weight: 700;
+}
+
+.stepperItem[data-state='current'] .stepperNumber {
+  border-color: var(--pt-pine);
+  background: var(--pt-pine);
+  color: var(--pt-on-pine);
+}
+
+@media (max-width: 480px) {
+  .stepperLabel {
+    font-size: 0.72rem;
+  }
+}
+
+.stepTitle {
+  margin: 0 0 14px;
+  font-family: var(--pt-display);
+  font-size: 1.35rem;
+  color: var(--pt-pine);
+  text-wrap: balance;
+}
+
+.stepTitle:focus {
+  outline: none;
+}
+
+.stepTitle:focus-visible {
+  outline: 3px solid var(--pt-mint);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.serviceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.serviceCard {
+  width: 100%;
+  height: 100%;
+  min-height: 72px;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2px solid var(--pt-line);
+  background: #fff;
+  color: var(--pt-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.serviceCard strong {
+  color: var(--pt-pine);
+  font-size: 1.02rem;
+}
+
+.serviceCard span {
+  color: var(--pt-muted);
+  font-size: 0.88rem;
+}
+
+.serviceCard:hover,
+.choiceButton:hover {
+  border-color: var(--pt-pine-2);
+  background: var(--pt-mint-soft);
+}
+
+.serviceCard[aria-pressed='true'],
+.choiceButton[aria-pressed='true'] {
+  border-color: var(--pt-pine);
+  background: var(--pt-mint-soft);
+}
+
+.choiceRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 160px));
+  gap: 12px;
+}
+
+.choiceButton {
+  min-height: 56px;
+  border-radius: 16px;
+  border: 2px solid var(--pt-line);
+  background: #fff;
+  color: var(--pt-pine);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wizardNav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.serviceCard:focus-visible,
+.choiceButton:focus-visible,
+.dayButton:focus-visible,
+.calendarNav:focus-visible,
+.slot:focus-visible {
+  outline: 3px solid var(--pt-pine-2);
+  outline-offset: 2px;
+}
+
+.calendar {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.calendarHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.calendarTitle {
+  margin: 0;
+  font-weight: 700;
+  color: var(--pt-pine);
+}
+
+.calendarNav {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 2px solid var(--pt-pine);
+  background: transparent;
+  color: var(--pt-pine);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.calendarNav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.weekday {
+  text-align: center;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--pt-muted);
+  padding-bottom: 2px;
+}
+
+.dayButton {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 2px solid var(--pt-pine-2);
+  background: var(--pt-mint-soft);
+  color: var(--pt-pine);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dayButton:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #a9a597;
+  font-weight: 400;
+  cursor: default;
+}
+
+.dayButton[aria-pressed='true'] {
+  background: var(--pt-pine);
+  border-color: var(--pt-pine);
+  color: var(--pt-on-pine);
+}
+
+/* ---------- Página de la reserva ---------- */
+.bookingCard {
+  display: grid;
+  gap: 12px;
+  background: var(--pt-paper);
+  border: 1px solid var(--pt-line);
+  border-top: 6px solid var(--pt-pine-2);
+  border-radius: 20px;
+  padding: 24px;
+}
+
+.bookingCard[data-tone='ok'] {
+  border-top-color: var(--pt-pine);
+}
+
+.bookingCard[data-tone='alert'] {
+  border-top-color: #b4532f;
+}
+
+.bookingCard p {
+  margin: 0;
+}
+
+.statusBadge {
+  justify-self: start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--pt-mint);
+  color: var(--pt-pine);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.bookingActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
 }
 
 /* ---------- Chat por reglas ---------- */

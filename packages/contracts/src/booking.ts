@@ -1,6 +1,11 @@
 /** Reserva pública de una consulta (RF-04, RF-05, T-06). */
 
+import type { AppointmentStatus } from './appointment-status';
 import type { PhoneDialCode } from './phone';
+
+/** Mensajes de la reserva que la web usa para volver al paso que corresponde. */
+export const BOOKING_SLOT_UNAVAILABLE = 'Ese horario ya no está disponible. Elige otro.';
+export const BOOKING_NO_TREATMENT = 'El tratamiento no está disponible.';
 
 /**
  * Paciente que ya se atendió («Sí, ya estoy registrado»): se reconoce con primer nombre,
@@ -59,4 +64,25 @@ export interface PublicBooking {
   paymentQrRef: string | null;
   /** WhatsApp de la clínica, para avisar si algo falla con el pago. */
   whatsappPhone: string | null;
+}
+
+/**
+ * Página pública de una reserva (`GET /appointments/:id`, /reserva/[id]). El `id` (UUID v4, solo
+ * lo tiene quien reservó) hace de llave. Lo mínimo: nada del paciente ni nada clínico.
+ */
+export interface PublicBookingDetail {
+  id: string;
+  treatmentName: string;
+  /** Inicio y fin en UTC (ISO 8601). */
+  startsAt: string;
+  endsAt: string;
+  status: AppointmentStatus;
+  /** Si ya envió su número de comprobante. */
+  paymentReceived: boolean;
+  /**
+   * La reserva venció sin comprobante: `por_pagar` con plazo pasado, o cancelada por el
+   * vencimiento automático. Es un dato derivado, no un estado nuevo.
+   */
+  holdExpired: boolean;
+  clinic: { address: string | null; whatsappPhone: string | null };
 }

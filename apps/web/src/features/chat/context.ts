@@ -16,5 +16,6 @@ export function buildChatContext(
     priceText: clinic ? formatCentsAsBs(clinic.consultationPriceCents) : null,
     depositText: clinic ? formatCentsAsBs(clinic.depositCents) : null,
     whatsappUrl,
+    address: clinic?.address ?? null,
   };
 }

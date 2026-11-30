@@ -1,5 +1,5 @@
 import type { PublicClinicInfo, PublicTreatment } from '@sistema-dental/contracts';
-import { BookingFlow } from '@/features/booking/BookingFlow';
+import { BookingWizard } from '@/features/booking/BookingWizard';
 import { ChatWidget } from '@/features/chat/ChatWidget';
 import { buildChatContext } from '@/features/chat/context';
 import { PortalHeader } from '@/features/portal/PortalHeader';
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = { title: 'Reservar cita · Renovando Sonrisas' };
 
-/** Reserva pública (T-06): el paciente elige tratamiento, fecha, horario y completa sus datos. */
+/** Reserva pública (T-06) paso a paso: servicio, paciente, datos, fecha y hora, y pago. */
 export default async function BookPage() {
   const [treatments, clinic] = await Promise.all([
     fetchPublic<PublicTreatment[]>('/treatments'),
@@ -25,15 +25,15 @@ export default async function BookPage() {
       <main className={`${styles.wrap} ${styles.bookWrap}`}>
         <h1 className={styles.sectionTitle}>Reservar cita</h1>
         <p className={styles.sectionLead}>
-          Elige tratamiento, fecha y horario. Cada consulta dura 45 minutos y tu horario queda
-          apartado 8 minutos mientras completas el pago del anticipo.
+          Reserva en pocos pasos. Cada consulta dura 45 minutos y tu horario queda apartado 8
+          minutos mientras completas el pago del anticipo.
         </p>
         {treatments === null ? (
           <p className={styles.notice} role="alert">
             No pudimos cargar los tratamientos en este momento. Intente más tarde.
           </p>
         ) : (
-          <BookingFlow treatments={treatments} />
+          <BookingWizard treatments={treatments} />
         )}
       </main>
       <ChatWidget context={buildChatContext(treatments, clinic, whatsapp)} />

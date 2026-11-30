@@ -1,28 +1,34 @@
 # STATUS — Estado vigente
 
-**Fecha de captura:** 2026-11-27 17:45 (America/La_Paz, -04:00).
-**Procedencia:** Claude Code en el repositorio local `/home/ruth/Documents/Dental_Clinic/SistemaDental` (Linux): `git status`, `git log`, `git ls-remote` de `origin` y `upstream` (16:04), lectura de código y ejecución local de todas las validaciones (ver abajo). `gh` no está instalado: PR, CI y protección de `main` **NO VERIFICADO**. Forgejo: NO VERIFICADO.
-**as_of_sha (HEAD local):** `bbb34c76492d5470d0c8a49e2f577f411a11065d` en `feat/reservas-agenda-historia-clinica`, **con 76 archivos cambiados o nuevos sin versionar** (ver «Trabajo local sin versionar»).
+**Fecha de captura:** 2026-11-30 09:15 (America/La_Paz, -04:00).
+**Procedencia:** Claude Code en el repositorio local `/home/ruth/Documents/Dental_Clinic/SistemaDental` (Linux): `git status`, `git log`, `git ls-remote` de `origin` y `upstream` (incluidas las referencias `refs/pull/*`), lectura de código y ejecución local de todas las validaciones (ver abajo). `gh` no está instalado: estado del PR, CI y protección de `main` **NO VERIFICADO**. Forgejo: NO VERIFICADO.
+**as_of_sha (HEAD local):** `05308dec71fc28cab52a4f0eaf185ce0728bf9f4` en `feat/reservas-agenda-historia-clinica`, **con archivos sin versionar** (dirección del consultorio, reserva paso a paso y datos del apoderado; ver `git status`).
 
-## Git observado (16:04)
+## Git observado (2026-11-30)
 
 | Referencia | SHA |
 |---|---|
-| HEAD local (`feat/reservas-agenda-historia-clinica`) | `bbb34c7` |
-| `origin/feat/reservas-agenda-historia-clinica` | `bbb34c7` |
+| HEAD local = `origin/feat/reservas-agenda-historia-clinica` | `05308de` |
+| `upstream` `refs/pull/1/head` (PR #1) | `05308de` |
 | `origin/main` = `upstream/main` = `main` local | `8402a8f` |
-| `feat/t-02-intervalos-atencion` (solo local) | `8402a8f` |
 
 - Remotos: `origin` → fork `MarleneRuth/SistemaDental`; `upstream` → `acallecoymbra-cpu/SistemaDental` (**público**, ADR-008).
-- `bbb34c7` (T-01…T-18 salvo T-16, en un solo commit) **no está en `main`**. PR hacia `upstream`: NO VERIFICADO.
+- `05308de` (V-26/V-27 y correcciones) sobre `bbb34c7` (T-01…T-18 salvo T-16): versionados y subidos al fork por la desarrolladora el 2026-11-27; **PR #1** abierto hacia `upstream/main` apunta a `05308de`. Estado del PR y de su CI: NO VERIFICADO. Revisión del commit: sin datos reales ni secretos.
 
 ## Estado
 
-- Base B-01…B-06 en `main`. T-01…T-18 salvo T-16 en `bbb34c7` (rama del fork).
-- **Nuevo, sin versionar (2026-11-27):** CI del paciente, nombre por partes y celular con código de país (V-26/V-27, **PROPUESTA** hasta que el propietario confirme). Diseño: `docs/superpowers/specs/2026-11-27-paciente-ci-nombres-celular-design.md`; plan: `docs/superpowers/plans/2026-11-27-paciente-ci-nombres-celular.md`. Estado: **VERIFIED localmente** (validaciones abajo), revisado por un revisor independiente y corregidos sus 3 hallazgos importantes.
+- Base B-01…B-06 en `main`. T-01…T-18 salvo T-16, V-26/V-27 y correcciones en PR #1.
+- **Nuevo, sin versionar (2026-11-30): casilla «Es menor de edad» y datos del apoderado** (V-28, PROPUESTA): en `/panel/pacientes`, con fecha de nacimiento la casilla se marca sola; sin ella, la marca el dentista. Un menor exige nombre completo, CI y celular del apoderado en el panel (la web solo el celular). Migración `1765400000000-AddPatientGuardianIdentity` (dos columnas opcionales), aplicada a la base de desarrollo.
+- **Nuevo, sin versionar (2026-11-30): reserva paso a paso y página de la reserva** (diseño `docs/superpowers/specs/2026-11-30-reserva-asistente-design.md`):
+  - `/reservar` es un asistente (servicio en tarjetas → ¿ya te atendiste? Sí/No → tus datos → fecha y hora → pago) con indicador de progreso, botón Atrás y sin perder lo escrito. La franja se aparta al confirmar el horario; 409 por franja ocupada recarga días y horas; los errores de datos (incluido «no encontramos tus datos») vuelven a «Tus datos» con el mensaje.
+  - Selector de días con `GET /api/v1/availability/days?from&to` (público, `AvailableDaysResponse`, máx. 62 días, desde mañana; misma consulta que las franjas).
+  - Tras enviar el comprobante, redirige a `/reserva/[id]`: estado derivado («Comprobante recibido, pendiente de confirmación», «Confirmada», cancelada, vencida), tratamiento, fecha, dirección y teléfono; botones Agregar al calendario (`.ics` en el navegador), Google Calendar, Llamar y Cómo llegar (enlace de Google Maps, sin API).
+  - `GET /api/v1/appointments/:id` (público, `PublicBookingDetail`): solo lo mínimo, sin datos del paciente; `holdExpired` derivado, sin estados nuevos. Sin cambios de base de datos.
+- **Nuevo, sin versionar (2026-11-30):** dirección del consultorio. Campo opcional `address` en `clinic_settings` (migración `1765300000000-AddClinicAddress`), editable en Configuración y mostrado por el chat cuando el paciente pregunta por la ubicación (si no hay dirección, el chat sigue derivando a WhatsApp). El valor real solo se cargó en la base de desarrollo local.
+- **En PR #1 (2026-11-27):** CI del paciente, nombre por partes y celular con código de país (V-26/V-27, **PROPUESTA** hasta que el propietario confirme). Diseño: `docs/superpowers/specs/2026-11-27-paciente-ci-nombres-celular-design.md`; plan: `docs/superpowers/plans/2026-11-27-paciente-ci-nombres-celular.md`. Estado: **VERIFIED localmente** (validaciones abajo), revisado por un revisor independiente y corregidos sus 3 hallazgos importantes.
 - Desvío de proceso pendiente de decisión del propietario: `bbb34c7` reúne 17 tareas en un commit (el plan pide un PR por tarea).
 
-## Trabajo local sin versionar (sobre `bbb34c7`)
+## Contenido de `05308de` (en PR #1)
 
 1. **V-26/V-27** — migración `1765200000000-PatientNamePartsCiPhoneCountry` (columnas de nombre por partes y claves, `phone_country_code`, `guardian_phone_country_code`, `ci`; datos migrados; WhatsApp de 8 dígitos → `+591…`); contratos (`phone.ts`, tipos nuevos); API de pacientes, reserva (`kind: 'new' | 'returning'`), «Mis consultas» (primer nombre + primer apellido + país + celular), WhatsApp de la clínica validado por país (E.164, máx. 15 dígitos); pantallas con selector de país (Bolivia por defecto) y CI; pruebas nuevas y adaptadas.
 2. Previo a hoy: componente `PhoneInput` (filtro de caracteres), `complete()` guarda `completed_at`/`completed_by`, mensajes en español en los DTO de login (archivo de la base B-04).
@@ -34,11 +40,11 @@
 | Comando | Línea base (antes del cambio) | Final |
 |---|---|---|
 | `prettier --check .`, `pnpm lint`, `pnpm typecheck`, `pnpm build` | PASS | PASS |
-| `pnpm test` | contracts 21, api 38, web 28 | contracts 38, api 38, web 30: PASS |
-| `pnpm test:integration` | 251/251 | 275/275 PASS |
-| `pnpm test:e2e` | 81 passed, 1 skipped | 85 passed, 1 skipped (escritorio y 360 px) |
+| `pnpm test` | contracts 21, api 38, web 28 | contracts 38, api 38, web 38: PASS (2026-11-30 09:10) |
+| `pnpm test:integration` | 251/251 | 290/290 PASS (2026-11-30, con V-28) |
+| `pnpm test:e2e` | 81 passed, 1 skipped | 95 passed, 1 skipped (2026-11-30, con V-28; escritorio y 360 px). Una corrida intermedia falló en 2 pruebas por una suposición de la propia prueba (hoy 30/11 no aparece en el calendario, que abre en el mes de mañana); se corrigió la prueba. |
 
-Además: migración aplicada a la base de desarrollo `sistema_dental`; capturas de `/reservar` a 1280 y 360 px sin desborde horizontal.
+Además: capturas del asistente a 1280 y 360 px sin desborde horizontal (se corrigieron el título del mes y el estilo del botón deshabilitado). Migraciones aplicadas a la base de desarrollo `sistema_dental` (hasta `1765300000000`); capturas de `/reservar` a 1280 y 360 px sin desborde; chat del portal probado con la dirección cargada.
 
 ## Hallazgos abiertos
 
@@ -50,24 +56,26 @@ Además: migración aplicada a la base de desarrollo `sistema_dental`; capturas 
 ## Entorno de este equipo
 
 - Node activo por defecto 22.23.5: usar `nvm use 24` (24.22.1). `pnpm` vía `corepack`. `gh` no instalado.
-- Base de desarrollo local: dentista activo `dra.prueba` (el anterior `dra.ejemplo` desactivado); WhatsApp de la clínica configurado; intervalo de atención 28/11/2026 08:00–12:00. Solo datos locales, nada de esto está en Git.
+- Base de desarrollo local: dentista activo `dra.prueba` (el anterior `dra.ejemplo` desactivado); WhatsApp, QR (archivo en `apps/web/public/local/`, ignorado por Git) y dirección del consultorio configurados. Solo datos locales, nada de esto está en Git.
+- Tras reiniciar el equipo hay que volver a levantar Docker (`pnpm db:up`) y `pnpm dev`.
 
 ## Bloqueadores
 
 1. Lista de estados de pieza (V-25) y respuestas de `docs/ODONTOGRAMA-T16.md` §9: bloquean T-16.
 2. Proveedor de correo sin elegir (RF-21, RNF-12).
-3. Confirmación del propietario de V-26/V-27.
+3. Confirmación del propietario de V-26/V-27/V-28 y revisión del PR #1.
 
 ## Próxima acción recomendada
 
-1. Autorizar STAGE y COMMIT del trabajo local (por separado), luego PUSH al fork.
-2. Propietario: confirmar V-26/V-27 y decidir cómo revisar `bbb34c7` + este cambio.
+1. Revisar en GitHub el estado y la CI del PR #1.
+2. Autorizar STAGE, COMMIT y PUSH (por separado) de la dirección del consultorio, la reserva paso a paso y V-28; al subirse, se suman al PR #1 (o, si el propietario lo prefiere, a un PR aparte).
+3. Propietario: confirmar V-26/V-27, revisar y aprobar el PR #1.
 
 ## Autorizaciones
 
 | Acción | Estado |
 |---|---|
-| STAGE / COMMIT del trabajo local | Pendiente de autorización |
-| PUSH de `feat/reservas-agenda-historia-clinica` | Pendiente de autorización |
-| Merge a `main` (`upstream`) | Requiere PR y aprobación del propietario |
+| STAGE / COMMIT / PUSH de `05308de` | Hechos por la desarrolladora (2026-11-27) |
+| STAGE / COMMIT / PUSH de la dirección, la reserva paso a paso y V-28 | Pendientes de autorización |
+| Merge del PR #1 a `main` (`upstream`) | Requiere aprobación del propietario |
 | DEPLOY | No autorizado |

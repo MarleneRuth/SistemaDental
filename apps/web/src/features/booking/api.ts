@@ -1,4 +1,5 @@
 import type {
+  AvailableDaysResponse,
   AvailableSlotsResponse,
   CreatePublicBookingRequest,
   PaymentProofReceived,
@@ -9,6 +10,8 @@ import { apiFetch } from '@/lib/api-client';
 /** Llamadas públicas de la reserva (T-06). No necesitan sesión. */
 export const bookingApi = {
   slots: (date: string) => apiFetch<AvailableSlotsResponse>(`/availability/slots?date=${date}`),
+  days: (from: string, to: string) =>
+    apiFetch<AvailableDaysResponse>(`/availability/days?from=${from}&to=${to}`),
   book: (body: CreatePublicBookingRequest) =>
     apiFetch<PublicBooking>('/appointments', { method: 'POST', body }),
   sendProof: (appointmentId: string, receiptNumber: string) =>

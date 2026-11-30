@@ -28,7 +28,14 @@ function WhatsappHelp({ phone }: { phone: string | null }) {
  * Paso de pago (T-07): el QR, el monto, el contador de 8 minutos y el número de comprobante.
  * La consulta sigue «por pagar» hasta que la doctora confirme el pago.
  */
-export function PaymentStep({ booking }: { booking: PublicBooking }) {
+export function PaymentStep({
+  booking,
+  onSent,
+}: {
+  booking: PublicBooking;
+  /** Si viene, se llama al aceptarse el comprobante (el asistente lleva a /reserva/[id]). */
+  onSent?: () => void;
+}) {
   const id = useId();
   const [left, setLeft] = useState(() => secondsUntil(booking.holdExpiresAt));
   const [receipt, setReceipt] = useState('');
@@ -54,6 +61,7 @@ export function PaymentStep({ booking }: { booking: PublicBooking }) {
     try {
       await bookingApi.sendProof(booking.id, value);
       setSent(true);
+      onSent?.();
     } catch (error) {
       setErrors(error instanceof ApiError ? error.messages : ['Ocurrió un error inesperado.']);
     } finally {

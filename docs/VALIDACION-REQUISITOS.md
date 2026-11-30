@@ -160,6 +160,7 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 | # | Cambio | Estado | Impacto |
 |---|---|---|---|
 | V-26 | El paciente registra su **CI** (dato del paciente, no sirve para identificarse). Obligatorio al registrarse un adulto por la web; opcional para menores y en el panel. Único si existe. Nunca en respuestas públicas ni en la auditoría. | PROPUESTA | `patient.ci` |
+| V-28 | En el panel, casilla **«Es menor de edad»**: con fecha de nacimiento se marca sola (decide la fecha); sin ella, la marca el dentista. Un menor exige **nombre completo, CI y celular del apoderado** en el panel; la reserva web sigue pidiendo solo el celular del apoderado. El CI del apoderado no va a la auditoría. | PROPUESTA (pedido de la desarrolladora, 2026-11-30) | `patient.guardian_name`, `patient.guardian_ci` |
 | V-27 | Nombre por partes (nombres, primer apellido, segundo apellido opcional). «Mis consultas» y el paciente que vuelve a reservar se identifican con **primer nombre + primer apellido + celular** (sin tildes, mayúsculas, espacios ni puntos: «De la Roca» = `delaroca`). El celular se elige con **código de país** (Bolivia, vecinos, EE.UU. y España; Bolivia por defecto) y se escribe sin prefijo. | PROPUESTA | `patient` (claves de nombre, `phone_country_code`), ADR-003 |
 
 ## 7. Preguntas que siguen abiertas
