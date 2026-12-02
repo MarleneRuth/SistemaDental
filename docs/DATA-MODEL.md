@@ -68,7 +68,12 @@ Los campos `?` son opcionales; `PK`/`FK`/`UNIQUE` indican restricciones propuest
 - `id uuid PK`; `clinical_record_id uuid FK clinical_record NOT NULL`; `template_id uuid FK clinical_template?`; `version_number int NOT NULL`; `anamnesis jsonb/text NOT NULL`; `dental_index_type varchar?`; `dental_index_value varchar?`; `diagnosis text?`; `created_by uuid FK dentist_user NOT NULL`; `created_at timestamptz NOT NULL`; `content_hash varchar?`.
 - `UNIQUE(clinical_record_id,version_number)`; solo INSERT, prohibir UPDATE/DELETE a nivel permisos/trigger según ADR. Guardado «sin cambios» no genera versión; comparar contenido clínico canónico.
 
-### `tooth_state` — odontograma histórico de una versión (RF-24)
+- **Implementado (T-15/T-16):** columnas `anamnesis text`, `dental_index_type`, `dental_index_value`, `diagnosis text` y **`chart jsonb NOT NULL DEFAULT '{}'`** (migración `1765500000000`; `CHECK` objeto y tamaño ≤ 200 kB). `chart` guarda la ficha de `ClinicalChart` (contratos): motivo de consulta, respuestas Sí/No, antecedentes familiares, signos vitales, estado bucal y `teeth[]` = `{ tooth (FDI), code (índice), faces (V/PL/M/D/O; vacío = pieza completa), treatment }`. Las versiones anteriores a T-16 quedan con `{}` = ficha vacía. Sin costos (V-30).
+
+### `tooth_state` — odontograma histórico de una versión (RF-24) — **NO SE USA**
+
+> Reemplazada por `clinical_version.chart` al confirmarse el registro por superficie (V-29). Se conserva el texto original como referencia.
+
 
 - `id uuid PK`; `clinical_version_id uuid FK clinical_version NOT NULL`; `tooth_code varchar NOT NULL`; `state_code varchar NOT NULL`.
 - `UNIQUE(clinical_version_id,tooth_code)` **si el estado es por pieza**. Si el dentista confirma estados por superficie, cambiar el diseño antes de migrar. Validar notación FDI y dentición temporal (S-14 y sección 13).
@@ -119,7 +124,7 @@ erDiagram
 - `patient_origin`: `web`, `dentist`.
 - `refund_status`: `yes`, `no`, `not_applicable`.
 - `notification_status`: `pending`, `sent`, `failed`.
-- `clinical_tooth_state`: **pendiente del dentista**; nunca inventar un catálogo definitivo.
+- `clinical_tooth_state`: los 31 códigos de la hoja del consultorio (V-25/V-29), en `packages/contracts/src/odontogram.ts` (K por confirmar).
 
 ## Flujos de integridad y seguridad
 
@@ -128,7 +133,7 @@ erDiagram
 3. **Reprogramación:** misma transacción, validar intervalo, actualizar inicio y fin, registrar ambos valores y auditoría; estado terminal no modificable.
 4. **Cancelación:** cambio a `cancelada` y evento de correo en outbox **atómicos**; enviar en proceso separado. No borrar fila.
 5. **Caducidad:** job idempotente (cada minuto) cancela `por_pagar` **sin comprobante** con `hold_expires_at` vencido; las que tienen comprobante no se cancelan solas (V-17, V-21).
-6. **Nueva versión clínica:** transacción inserta `clinical_version` n+1 y `tooth_state` asociado, sin actualizar versión previa.
+6. **Nueva versión clínica:** transacción inserta `clinical_version` n+1 con su `chart`, sin actualizar versión previa; «sin cambios» compara el contenido canónico (piezas y caras ordenadas).
 7. **Pacientes:** único por par normalizado+celular; mismo celular con distinto nombre es otro paciente (V-02), con advertencia informativa en UI administrativa; no deduplicar automáticamente familiares.
 8. **Control público:** consulta de citas minimiza exposición. Nombre+celular sin código aprobado por el cliente (ADR-003); riesgo residual aceptado.
 

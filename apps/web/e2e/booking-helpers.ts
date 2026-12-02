@@ -74,6 +74,8 @@ export async function bookThroughWizard(
   await continueToSchedule(page);
   await pickSlot(page, options.day, options.hour);
   await confirmSlot(page);
+  // El pago ocurre en la página de la reserva: sobrevive a recargar o cerrar el navegador
+  await expect(page).toHaveURL(/\/reserva\/[0-9a-f-]{36}$/);
   await expect(
     page.getByRole('status').filter({ hasText: 'Tu horario está apartado' }),
   ).toBeVisible();

@@ -7,6 +7,7 @@ import {
   type ClinicalHistory,
   type ClinicalVersion,
   type ClinicalVersionSummary,
+  normalizeClinicalChart,
   type SaveClinicalVersionResponse,
 } from '@sistema-dental/contracts';
 import { DataSource, EntityManager } from 'typeorm';
@@ -22,13 +23,14 @@ interface VersionRow {
   dental_index_type: string;
   dental_index_value: string;
   diagnosis: string;
+  chart: unknown;
   created_at: Date;
   created_by_name: string;
 }
 
 const VERSION_SELECT = `
   SELECT v.id, v.version_number, v.anamnesis, v.dental_index_type, v.dental_index_value,
-         v.diagnosis, v.created_at, u.full_name AS created_by_name
+         v.diagnosis, v.chart, v.created_at, u.full_name AS created_by_name
     FROM clinical_version v
     JOIN clinical_record r ON r.id = v.clinical_record_id
     JOIN dentist_user u ON u.id = v.created_by`;
@@ -41,13 +43,14 @@ function toVersion(row: VersionRow): ClinicalVersion {
     dentalIndexType: row.dental_index_type,
     dentalIndexValue: row.dental_index_value,
     diagnosis: row.diagnosis,
+    chart: normalizeClinicalChart(row.chart),
     createdAt: new Date(row.created_at).toISOString(),
     createdByName: row.created_by_name,
   };
 }
 
 /**
- * Historia clínica por versiones (T-15). Cada lectura de contenido y cada versión nueva quedan
+ * Historia clínica por versiones (T-15) con ficha y odontograma (T-16). Cada lectura de contenido y cada versión nueva quedan
  * en la auditoría SIN copiar el contenido clínico (solo quién, qué paciente y qué versión).
  * Las versiones no se editan: un cambio crea la siguiente; guardar sin cambios no crea nada.
  */
@@ -159,8 +162,8 @@ export class ClinicalHistoryService {
       const versionNumber = (currentRow?.versionNumber ?? 0) + 1;
       const [created] = await manager.query<{ id: string }[]>(
         `INSERT INTO clinical_version (clinical_record_id, version_number, anamnesis,
-                dental_index_type, dental_index_value, diagnosis, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+                dental_index_type, dental_index_value, diagnosis, chart, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8) RETURNING id`,
         [
           record!.id,
           versionNumber,
@@ -168,6 +171,7 @@ export class ClinicalHistoryService {
           next.dentalIndexType,
           next.dentalIndexValue,
           next.diagnosis,
+          JSON.stringify(next.chart),
           actorUserId,
         ],
       );

@@ -246,6 +246,10 @@ export class AppointmentsService {
         hold_expired: boolean;
         address: string | null;
         whatsapp_phone: string | null;
+        payment_pending: boolean;
+        hold_expires_at: Date | null;
+        deposit_cents: string;
+        payment_qr_ref: string | null;
       }[]
     >(
       `SELECT a.id, t.name AS treatment_name, a.starts_at, a.ends_at, a.status,
@@ -255,7 +259,11 @@ export class AppointmentsService {
                 AND NOT EXISTS (SELECT 1 FROM payment_proof pp WHERE pp.appointment_id = a.id))
                OR (a.status = 'cancelada' AND a.canceled_by IS NULL
                    AND a.cancel_reason = $2)) AS hold_expired,
-              cs.address, cs.whatsapp_phone
+              cs.address, cs.whatsapp_phone,
+              (a.status = 'por_pagar' AND a.hold_expires_at >= now()
+               AND NOT EXISTS (SELECT 1 FROM payment_proof pp WHERE pp.appointment_id = a.id))
+                AS payment_pending,
+              a.hold_expires_at, a.deposit_cents, cs.payment_qr_ref
          FROM appointment a
          JOIN treatment t ON t.id = a.treatment_id
          LEFT JOIN clinic_settings cs ON true
@@ -274,6 +282,14 @@ export class AppointmentsService {
       paymentReceived: row.payment_received,
       holdExpired: row.hold_expired,
       clinic: { address: row.address, whatsappPhone: row.whatsapp_phone },
+      payment:
+        row.payment_pending && row.hold_expires_at
+          ? {
+              holdExpiresAt: new Date(row.hold_expires_at).toISOString(),
+              depositCents: Number(row.deposit_cents),
+              paymentQrRef: row.payment_qr_ref,
+            }
+          : null,
     };
   }
 

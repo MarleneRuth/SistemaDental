@@ -1,6 +1,8 @@
 import { parseE164, type PublicBookingDetail } from '@sistema-dental/contracts';
 import { formatAppointmentTime } from '@/features/booking/api';
 import { BookingActions } from '@/features/booking/BookingActions';
+import { BookingStepper } from '@/features/booking/BookingStepper';
+import { PendingPayment } from '@/features/booking/PendingPayment';
 import { PortalHeader } from '@/features/portal/PortalHeader';
 import { whatsappLink } from '@/features/portal/whatsapp';
 import { fetchPublic } from '@/lib/api-server';
@@ -104,6 +106,23 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           <a className={styles.button} href="/mis-consultas">
             Ir a Mis consultas
           </a>
+        </main>
+      </div>
+    );
+  }
+
+  // Mientras espera el pago: el mismo paso de pago del asistente (QR, contador, comprobante).
+  if (booking.payment) {
+    const pending = { ...booking, payment: booking.payment };
+    return (
+      <div className={styles.root}>
+        <PortalHeader whatsapp={whatsapp} />
+        <main className={`${styles.wrap} ${styles.bookWrap}`}>
+          <h1 className={styles.sectionTitle}>Pago del anticipo</h1>
+          <div className={styles.wizard}>
+            <BookingStepper current="pago" />
+            <PendingPayment booking={pending} />
+          </div>
         </main>
       </div>
     );

@@ -9,6 +9,7 @@ export * from './clinic-settings';
 export * from './errors';
 export * from './health';
 export * from './money';
+export * from './odontogram';
 export * from './clinical-history';
 export * from './complete-appointment';
 export * from './patient-record';

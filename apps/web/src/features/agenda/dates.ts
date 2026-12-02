@@ -80,7 +80,7 @@ export const STATUS_BADGE = {
   confirmada: 'badge',
   completada: 'badge badge-info',
   cancelada: 'badge badge-danger',
-  no_asistio: 'badge badge-danger',
+  no_asistio: 'badge badge-noshow',
 } as const;
 
 /**

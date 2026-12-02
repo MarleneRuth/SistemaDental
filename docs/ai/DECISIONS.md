@@ -64,6 +64,7 @@
 - **Decision:** versiones append-only de anamnesis/odontograma/índice/diagnóstico; dentista único autor; lectura de versiones anteriores.
 - **Reasoning:** RF-24/25 y RD-01.
 - **Consequences:** requiere reglas de comparación de versiones, nomenclatura y catálogo de piezas/estados aprobados. **Aprobar:** dentista.
+- **Nota 2026-12-02 (T-16):** odontograma por superficie (5 caras) y ficha estructurada guardados como `jsonb` (`clinical_version.chart`) dentro de la versión inmutable, en lugar de la tabla `tooth_state`; validación de forma en `packages/contracts` (V-29/V-30/V-31, aprobado según la desarrolladora). CPO-D no se calcula hasta tener su definición clínica.
 
 ## ADR-010 — Retención, correo y backups
 - **Status:** ACEPTADA (valores RNF) por el cliente, 2026-11-20 (V-12). Plazo concreto de retención clínica: pendiente de asesoría local.
@@ -99,3 +100,4 @@
 | 2026-11-25 | ADR-011 aceptada | Propietario (instrucción directa en sesión de Claude Code) | CSRF por verificación de origen + forma única de errores de la API |
 | 2026-11-25 | ADR-012 aceptada | Propietario (instrucción directa en sesión de Claude Code) | Sesiones del dentista: Argon2id, cookie opaca, deny-by-default, 12 h máximo, contraseña de 12 caracteres |
 | 2026-11-27 | ADR-003: nota V-27 (PROPUESTA) | Desarrolladora (registrado por Claude Code) | Consulta con primer nombre + primer apellido + país + celular; CI como dato |
+| 2026-12-02 | ADR-009: nota T-16 | Desarrolladora (registrado por Claude Code) | Odontograma por caras y ficha en `clinical_version.chart` (jsonb); sin costos |

@@ -24,11 +24,11 @@
   justify-content: center;
   min-width: 3.6rem;
   padding: 0 10px;
-  border: 1px solid #b9b3a4;
+  border: 1px solid #7a858d;
   border-radius: 12px;
-  background: #f4f1ea;
+  background: #eaeced;
   font-variant-numeric: tabular-nums;
-  color: #2f3a35;
+  color: #3f4b55;
 }
 
 @media (max-width: 480px) {

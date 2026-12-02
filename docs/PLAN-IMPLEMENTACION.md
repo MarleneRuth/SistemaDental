@@ -134,7 +134,7 @@ Tamaño: **S** pequeña, **M** mediana, **L** grande. 🔒 = lógica crítica (c
 - Objetivo: anamnesis, índice y diagnóstico; cada cambio crea una versión nueva y las anteriores no se editan.
 - Criterios: guardar sin cambios no crea versión; se pueden ver las versiones anteriores.
 
-**T-16 · Odontograma (FDI y CPO-D)** · L · TASK-504 · depende de T-15 · **bloqueada** hasta recibir del cliente la lista de estados de pieza
+**T-16 · Odontograma (FDI y CPO-D)** · L · TASK-504 · depende de T-15 · ~~bloqueada~~ **implementada 2026-12-02** (por caras, ficha en `clinical_version.chart`; CPO-D no se calcula; lista Sí/No de anamnesis pendiente, ver `VALIDACION-REQUISITOS.md` §6.5)
 - Criterios: solo piezas FDI válidas, incluida la dentición temporal; solo estados aprobados; se guarda con la versión clínica.
 
 **T-17 · Cerrar consulta** · S · TASK-505 · depende de T-11 y T-15

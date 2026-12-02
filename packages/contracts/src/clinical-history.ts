@@ -1,4 +1,11 @@
-/** Historia clínica por versiones (RF-24, T-15). Solo el dentista. */
+import {
+  emptyClinicalChart,
+  isClinicalChartEmpty,
+  normalizeClinicalChart,
+  type ClinicalChart,
+} from './odontogram';
+
+/** Historia clínica por versiones (RF-24, T-15) con ficha y odontograma (T-16). Solo el dentista. */
 
 export const CLINICAL_ANAMNESIS_MAX_LENGTH = 5000;
 export const CLINICAL_DIAGNOSIS_MAX_LENGTH = 2000;
@@ -10,7 +17,10 @@ export interface ClinicalContent {
   /** Tipo de índice (p. ej. el que use la doctora). Va junto con su valor. */
   dentalIndexType: string;
   dentalIndexValue: string;
+  /** Diagnóstico general / observaciones. */
   diagnosis: string;
+  /** Ficha estructurada (T-16). Las versiones anteriores a T-16 la traen vacía. */
+  chart: ClinicalChart;
 }
 
 export type SaveClinicalVersionRequest = ClinicalContent;
@@ -46,20 +56,17 @@ export function normalizeClinicalContent(content: ClinicalContent): ClinicalCont
     dentalIndexType: clean(content.dentalIndexType),
     dentalIndexValue: clean(content.dentalIndexValue),
     diagnosis: clean(content.diagnosis),
+    chart: normalizeClinicalChart(content.chart ?? emptyClinicalChart()),
   };
 }
 
 export function isClinicalContentEmpty(content: ClinicalContent): boolean {
-  return Object.values(content).every((value) => value === '');
+  const { chart, ...texts } = content;
+  return Object.values(texts).every((value) => value === '') && isClinicalChartEmpty(chart);
 }
 
 export function sameClinicalContent(a: ClinicalContent, b: ClinicalContent): boolean {
-  const x = normalizeClinicalContent(a);
-  const y = normalizeClinicalContent(b);
   return (
-    x.anamnesis === y.anamnesis &&
-    x.dentalIndexType === y.dentalIndexType &&
-    x.dentalIndexValue === y.dentalIndexValue &&
-    x.diagnosis === y.diagnosis
+    JSON.stringify(normalizeClinicalContent(a)) === JSON.stringify(normalizeClinicalContent(b))
   );
 }

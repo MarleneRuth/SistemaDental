@@ -42,7 +42,7 @@ export default async function HomePage() {
               ofrecemos y escríbenos cuando quieras.
             </p>
             <div className={styles.heroActions}>
-              <Link className={styles.button} href="/reservar">
+              <Link className={`${styles.button} ${styles.buttonAccent}`} href="/reservar">
                 Reservar cita
               </Link>
               <a className={styles.buttonOutline} href="#tratamientos">

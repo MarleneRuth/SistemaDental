@@ -32,4 +32,10 @@ Pacientes de la clínica. Los crea la doctora desde el panel (origen `dentist`);
 - `GET admin/patients/:id/clinical-history` (vigente + lista sin contenido), `GET .../versions/:n` (una versión), `PUT .../clinical-history` (guarda).
 - Guardar compara el contenido normalizado (espacios, saltos de línea) con la versión vigente: sin cambios, o todo vacío, no crea versión (`saved: false`). Bloquea la fila de `clinical_record` (`FOR UPDATE`) para numerar bien aunque haya guardados simultáneos.
 - Auditoría sin copiar contenido: `clinical_history_read`, `clinical_version_read`, `clinical_version_created`.
-- El odontograma (T-16) se agregará como `tooth_state` ligado a la versión cuando llegue la lista de estados.
+
+## Ficha y odontograma (T-16)
+
+- `clinical_version.chart` (`jsonb`, migración `1765500000000`): motivo de consulta, respuestas Sí/No (`ANAMNESIS_QUESTIONS`, vacío hasta recibir la lista), antecedentes familiares, signos vitales, estado bucal y `teeth[]` con pieza FDI, código del índice (31), caras V/PL/M/D/O (vacío = pieza completa) y tratamiento. Sin costos.
+- El DTO valida la ficha completa con `clinicalChartError` (contratos): pieza FDI, código del índice, caras válidas sin repetir, mismo código no repetido en una pieza, una cara con un solo código, largos máximos y sin claves extra. Mensajes en español (400).
+- La comparación «sin cambios» usa `normalizeClinicalContent` (incluye la ficha ordenada); las versiones viejas (`{}`) se leen como ficha vacía.
+- La auditoría sigue sin copiar contenido clínico.

@@ -85,4 +85,10 @@ export interface PublicBookingDetail {
    */
   holdExpired: boolean;
   clinic: { address: string | null; whatsappPhone: string | null };
+  /**
+   * Solo mientras la reserva espera el pago (`por_pagar`, sin comprobante y con plazo vigente):
+   * lo necesario para pagar y enviar el comprobante aunque el paciente cierre o recargue la
+   * pestaña. `null` en cualquier otro caso.
+   */
+  payment: { holdExpiresAt: string; depositCents: number; paymentQrRef: string | null } | null;
 }

@@ -8,18 +8,17 @@ import {
   type AvailableSlot,
   type BookingPatientRequest,
   type PhoneDialCode,
-  type PublicBooking,
   type PublicTreatment,
 } from '@sistema-dental/contracts';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import styles from '@/app/portal.module.css';
 import { PhoneInput } from '@/components/PhoneInput';
 import { ApiError } from '@/lib/api-client';
 import { bookingApi } from './api';
 import { DayPicker } from './DayPicker';
-import { PaymentStep } from './PaymentStep';
-import { BOOKING_STEPS, STEP_LABELS, stepForBookingError, type BookingStep } from './steps';
+import { BookingStepper } from './BookingStepper';
+import { BOOKING_STEPS, stepForBookingError, type BookingStep } from './steps';
 
 type Registered = 'si' | 'no' | null;
 
@@ -27,7 +26,8 @@ const messagesOf = (error: unknown): string[] =>
   error instanceof ApiError ? error.messages : ['Ocurrió un error inesperado.'];
 
 /**
- * Reserva paso a paso: servicio → ¿ya te atendiste? → tus datos → fecha y hora → pago.
+ * Reserva paso a paso: servicio → ¿ya te atendiste? → tus datos → fecha y hora; el pago sigue en
+ * /reserva/[id].
  * Un solo formulario: los pasos se ocultan (no se desmontan), así lo escrito no se pierde al ir
  * y volver. La reserva (`POST /appointments`) se hace al confirmar el horario; ahí se aparta la
  * franja 8 minutos. La API valida todo; esta pantalla solo ayuda.
@@ -46,7 +46,6 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
   const [refreshKey, setRefreshKey] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
-  const [booking, setBooking] = useState<PublicBooking | null>(null);
   const firstRender = useRef(true);
 
   const showGuardian =
@@ -144,9 +143,13 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
     setSending(true);
     setErrors([]);
     try {
-      setBooking(await bookingApi.book({ treatmentId, startsAt, patient: patientFromForm() }));
-      setStep('pago');
+      const booking = await bookingApi.book({ treatmentId, startsAt, patient: patientFromForm() });
+      // El pago se hace en la página de la reserva: si el teléfono cierra o recarga la pestaña,
+      // el enlace sigue llevando al QR, al contador y al comprobante.
+      // El botón queda deshabilitado mientras cambia la página (evita reservar dos veces).
+      router.push(`/reserva/${booking.id}`);
     } catch (error) {
+      setSending(false);
       const messages = messagesOf(error);
       const target = stepForBookingError(error instanceof ApiError ? error.status : 0, messages);
       setStep(target);
@@ -156,8 +159,6 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
         setRefreshKey((key) => key + 1);
         void loadSlots(day);
       }
-    } finally {
-      setSending(false);
     }
   }
 
@@ -178,31 +179,11 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
       </div>
     ) : null;
 
-  const current = BOOKING_STEPS.indexOf(step);
-
   return (
     <div className={styles.wizard}>
-      <ol className={styles.stepper} aria-label="Pasos de la reserva">
-        {BOOKING_STEPS.map((key, index) => (
-          <li
-            key={key}
-            className={styles.stepperItem}
-            data-state={index < current ? 'done' : index === current ? 'current' : 'next'}
-            aria-current={index === current ? 'step' : undefined}
-          >
-            <span className={styles.stepperNumber} aria-hidden="true">
-              {index + 1}
-            </span>
-            <span className={styles.stepperLabel}>{STEP_LABELS[key]}</span>
-          </li>
-        ))}
-      </ol>
+      <BookingStepper current={step} />
 
-      {step === 'pago' && booking ? (
-        <PaymentStep booking={booking} onSent={() => router.push(`/reserva/${booking.id}`)} />
-      ) : null}
-
-      <form ref={formRef} onSubmit={confirm} noValidate hidden={step === 'pago'}>
+      <form ref={formRef} onSubmit={confirm} noValidate>
         <section className={styles.stepCard} hidden={step !== 'servicio'}>
           {title('servicio', '¿Qué necesitas?')}
           {step === 'servicio' ? errorBox : null}
@@ -362,8 +343,8 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
                 <p>Ya no quedan horarios libres ese día. Elige otro.</p>
               ) : (
                 <ul className={styles.slots} aria-label="Horarios libres">
-                  {slots.map((slot) => (
-                    <li key={slot.startsAt}>
+                  {slots.map((slot, index) => (
+                    <li key={slot.startsAt} style={{ '--i': index } as CSSProperties}>
                       <button
                         type="button"
                         className={styles.slot}

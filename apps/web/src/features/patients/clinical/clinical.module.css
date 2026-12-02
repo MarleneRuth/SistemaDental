@@ -1,0 +1,306 @@
+/* Historia clínica con odontograma (T-16). Solo modo claro, colores del panel (globals.css). */
+
+.sectionBlock {
+  display: grid;
+  gap: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+
+.sectionBlock h3,
+.sectionBlock h4 {
+  margin: 0;
+}
+
+.twoCols,
+.threeCols {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.inlineChecks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.inlineChecks label,
+.faceChoices label,
+.planToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inlineChecks input,
+.faceChoices input,
+.planToggle input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+/* Preguntas Sí/No: tocar otra vez borra la respuesta */
+.questions {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.yesNo {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.yesNo button {
+  min-width: 3.5rem;
+  min-height: 44px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yesNo button[aria-pressed='true'] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.yesNo button:focus-visible,
+.tooth:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Odontograma */
+.map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-2);
+}
+
+.quadrant {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+
+.row {
+  justify-content: end;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cell {
+  min-width: 0;
+}
+
+.tooth {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 1px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+
+button.tooth {
+  cursor: pointer;
+}
+
+button.tooth:hover {
+  background: var(--color-hover);
+}
+
+button.tooth[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--accent-50);
+}
+
+.number {
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawing {
+  width: 100%;
+  max-width: 2.5rem;
+  aspect-ratio: 1;
+}
+
+.face {
+  stroke: var(--neutral-600);
+  stroke-width: 1;
+}
+
+.cross {
+  stroke: var(--neutral-700);
+  stroke-width: 3;
+}
+
+.codes {
+  min-height: 1em;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.kindNone {
+  fill: #ffffff;
+}
+
+.kindFinding {
+  fill: #c8473d;
+  background: #c8473d;
+}
+
+.kindTreated {
+  fill: #2f6fb5;
+  background: #2f6fb5;
+}
+
+.kindAbsent {
+  fill: var(--neutral-500);
+  background: var(--neutral-500);
+}
+
+.kindHealthy {
+  fill: #2e8b57;
+  background: #2e8b57;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: var(--space-1);
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.legend ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.legend summary,
+.json summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.editor {
+  display: grid;
+  gap: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: var(--space-3);
+  background: var(--color-bg);
+}
+
+.ownList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.faceChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+/* Plan de tratamiento */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.plan {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.plan th,
+.plan td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.plan input {
+  width: 100%;
+  min-width: 8rem;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.json pre {
+  max-height: 20rem;
+  overflow: auto;
+  padding: var(--space-3);
+  border-radius: 8px;
+  background: var(--neutral-100);
+  font-size: 0.8rem;
+}
+
+.readOnly dt {
+  color: var(--color-muted);
+}
+
+.readOnly dd {
+  margin: 0 0 var(--space-2);
+  white-space: pre-wrap;
+}
+
+@media (max-width: 720px) {
+  .map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

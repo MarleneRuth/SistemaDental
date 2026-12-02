@@ -1,15 +1,16 @@
 # HANDOFF — continuidad
 
-**as_of_sha:** `05308dec71fc28cab52a4f0eaf185ce0728bf9f4` (rama `feat/reservas-agenda-historia-clinica`, igual en el fork; cambios sin versionar) · **Fecha:** 2026-11-30 09:15 (America/La_Paz) · **Procedencia:** Claude Code, repositorio local y `git ls-remote` de `origin`/`upstream`; validaciones completas ejecutadas localmente (ver `STATUS.md`); estado del PR y CI NO VERIFICADO (`gh` no instalado).
+**as_of_sha:** `8ce8aa8` (rama `feat/reservas-agenda-historia-clinica`, igual en el fork y en PR #1 al 2026-11-30; cambios sin versionar) · **Fecha:** 2026-12-02 18:40 (America/La_Paz) · **Procedencia:** Claude Code, repositorio local y `git ls-remote` de `origin`/`upstream`; validaciones completas ejecutadas localmente (ver `STATUS.md`); estado del PR y CI NO VERIFICADO (`gh` no instalado).
 
 ## Resumen de continuidad (≤25 líneas)
 
 - Proyecto: Renovando Sonrisas / Sistema Dental.
-- `main` (`origin` y `upstream`): `8402a8f`. **PR #1** hacia `upstream/main` apunta a `05308de` (T-01…T-18 salvo T-16, V-26/V-27, límite RF-09 compartido y corrección de la confirmación concurrente).
-- **Sin versionar:** (1) dirección del consultorio (`clinic_settings.address`, migración `1765300000000`), en Configuración y en el chat; (2) reserva paso a paso en `/reservar` con selector de días (`GET /availability/days`) y página `/reserva/[id]` (`GET /appointments/:id`, calendario, llamar, cómo llegar). Diseño en `docs/superpowers/specs/2026-11-30-reserva-asistente-design.md`. (3) casilla «Es menor de edad» y nombre + CI del apoderado en el panel (V-28, PROPUESTA, migración `1765400000000`). Integración 290/290, E2E 95 + 1 omitida, unitarias (contracts 38, api 38, web 38), lint, typecheck, prettier y build en verde.
+- `main` (`origin` y `upstream`): `8402a8f`. **PR #1** hacia `upstream/main` apunta a `8ce8aa8` (T-01…T-18 salvo T-16, V-26/V-27/V-28, límite RF-09 compartido, confirmación concurrente, dirección del consultorio, reserva paso a paso y página de la reserva).
+- **Sin versionar:** el pago pasa a `/reserva/[id]` (sobrevive a recargar o cerrar la pestaña; `GET /appointments/:id` agrega `payment` mientras espera el pago). Integración 290/290, E2E 97 + 1 omitida, unitarias, lint, typecheck, prettier y build en verde.
+- **Sin versionar (2026-12-02):** T-16, historia clínica con odontograma por caras (`clinical_version.chart`, migración `1765500000000`), y paleta/logo/animaciones. Integración 295/295, E2E 97 + 1 omitida (2.ª corrida; la 1.ª falló sin lista conservada, ver STATUS).
 - V-26/V-27/V-28 son **PROPUESTA** hasta que el propietario confirme (`VALIDACION-REQUISITOS.md` §6.4).
-- Bloqueadores: estados de pieza (T-16), proveedor de correo, confirmación de V-26/V-27 y revisión del PR #1.
-- STAGE/COMMIT/PUSH de la dirección, la reserva paso a paso y V-28: pendientes de autorización. DEPLOY: no autorizado.
+- Pendientes: lista Sí/No de la anamnesis (V-31), proveedor de correo, confirmación de V-26/V-27 y revisión del PR #1.
+- STAGE/COMMIT/PUSH del pago en `/reserva/[id]`: pendientes de autorización. DEPLOY: no autorizado.
 
 ## Última sesión (2026-11-30)
 
@@ -19,6 +20,13 @@
 4. STATUS, HANDOFF, `DATA-MODEL.md` y `MODULE.md` de clínica actualizados.
 5. Reserva paso a paso (por partes revisables): ruta de días + selector; asistente; ruta `GET /appointments/:id` + página `/reserva/[id]` con `.ics`, Google Calendar, Llamar y Cómo llegar; pruebas (integración, unitarias web y E2E de reserva, pago y página). `MODULE.md` de citas y disponibilidad actualizados. Sin cambios de base de datos.
 6. V-28: casilla «Es menor de edad» y datos del apoderado en el panel, con pruebas de integración y E2E; base de desarrollo migrada.
+7. Pago en `/reserva/[id]` para que una pestaña cerrada o recargada no pierda la reserva (prueba E2E de recarga).
+
+## Sesión 2026-12-02
+
+1. Paleta medida del logo (solo modo claro), logo en la cabecera, ícono y animaciones en `/reservar`.
+2. T-16: contratos (`odontogram.ts`, pruebas), migración con prueba, DTO/servicio, pantalla nueva (`ClinicalHistoryPanel.tsx`, `clinical/Odontogram.tsx`, `clinical.module.css`) y E2E reescrita; docs (§6.5 de validación, ODONTOGRAMA-T16, DATA-MODEL, ADR-009, plan, MODULE).
+3. Cuando llegue la lista Sí/No: completar `ANAMNESIS_QUESTIONS` en `packages/contracts/src/odontogram.ts` con claves estables (no cambiar claves ya usadas) y agregar pruebas.
 
 ## Notas de entorno
 
@@ -31,4 +39,5 @@
 
 1. Re-verificar Git y el estado del PR #1 (CI y revisión) en GitHub.
 2. Con autorización: STAGE, COMMIT y PUSH de la dirección del consultorio y de la reserva paso a paso (se suman al PR #1).
-3. Esperar las respuestas de T-16 (`docs/ODONTOGRAMA-T16.md` §9), el proveedor de correo y la confirmación de V-26/V-27.
+3. Esperar la lista Sí/No de la anamnesis, las respuestas abiertas de `docs/ODONTOGRAMA-T16.md` §9, el proveedor de correo y la confirmación de V-26/V-27/V-28.
+4. Con autorización separada: STAGE, COMMIT y PUSH del trabajo sin versionar.

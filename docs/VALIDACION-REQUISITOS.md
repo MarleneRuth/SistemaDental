@@ -151,7 +151,7 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 | V-22 | ¿Se agrega `no_asistio`? | Sí. | ACEPTADA | Cierra V-14/V-08b; enum de 5 estados |
 | V-23 | ¿El saldo se paga en el consultorio? | Sí, el día de la consulta. | ACEPTADA | Cierra V-06b; sin cobro de saldo en sistema |
 | V-24 | ¿Aviso al dentista si el paciente no tiene correo? | Sí. | ACEPTADA | Cierra V-04b; RF-21 |
-| V-25 | Lista de estados de pieza | La va a enviar. | PENDIENTE | TASK-504 sigue bloqueada |
+| V-25 | Lista de estados de pieza | La va a enviar. Luego: los 31 códigos de la hoja del consultorio (`docs/ODONTOGRAMA-T16.md` §3), ver §6.5. | RESPONDIDA (2026-12-02, §6.5) | Desbloquea TASK-504 (T-16) |
 
 ### 6.4 Cambios pedidos por la desarrolladora (2026-11-27)
 
@@ -163,9 +163,20 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 | V-28 | En el panel, casilla **«Es menor de edad»**: con fecha de nacimiento se marca sola (decide la fecha); sin ella, la marca el dentista. Un menor exige **nombre completo, CI y celular del apoderado** en el panel; la reserva web sigue pidiendo solo el celular del apoderado. El CI del apoderado no va a la auditoría. | PROPUESTA (pedido de la desarrolladora, 2026-11-30) | `patient.guardian_name`, `patient.guardian_ci` |
 | V-27 | Nombre por partes (nombres, primer apellido, segundo apellido opcional). «Mis consultas» y el paciente que vuelve a reservar se identifican con **primer nombre + primer apellido + celular** (sin tildes, mayúsculas, espacios ni puntos: «De la Roca» = `delaroca`). El celular se elige con **código de país** (Bolivia, vecinos, EE.UU. y España; Bolivia por defecto) y se escribe sin prefijo. | PROPUESTA | `patient` (claves de nombre, `phone_country_code`), ADR-003 |
 
+### 6.5 Historia clínica con odontograma (T-16, 2026-12-02)
+
+**Procedencia:** la desarrolladora del proyecto, en sesión de Claude Code (2026-12-02), entregó el diseño «Historia clínica – Odontograma interactivo» e indicó que **está aprobado**. Claude Code no vio la aprobación de la doctora ni del propietario: se registra tal como la informó la desarrolladora.
+
+| # | Punto | Respuesta | Estado | Impacto |
+|---|---|---|---|---|
+| V-29 | ¿Código por pieza o por superficie? (`ODONTOGRAMA-T16.md` §9.1) | Por superficie: cada cuadro tiene 5 caras (V, P/L, M, D, O). Un código sin caras va a la pieza completa. | ACEPTADA (según la desarrolladora) | `clinical_version.chart` (en vez de `tooth_state`) |
+| V-30 | Costos y «a cuenta» en el plan de tratamiento | Fuera: el plan solo lista pieza, hallazgo y tratamiento. | ACEPTADA (desarrolladora) | Consistente con V-23 |
+| V-31 | Anamnesis con preguntas Sí/No, motivo de consulta, antecedentes familiares (Padre, Madre, Otros), signos vitales (P/A, pulso, T°) y estado bucal (cepillo, técnica, cepillado mañana/tarde/noche, estado general) | Sí, según el diseño. La **lista de preguntas Sí/No la enviará el consultorio**. | ACEPTADA; preguntas PENDIENTES | `ANAMNESIS_QUESTIONS` vacío hasta recibir la lista |
+
 ## 7. Preguntas que siguen abiertas
 
-1. Lista de estados de pieza del consultorio (V-25). Al recibirla, no versionar la foto: solo la lista de estados.
+1. Lista de preguntas Sí/No de la anamnesis (V-31) y si Padre/Madre/Otros son texto libre (hoy) o preguntas.
+1b. Del odontograma (`ODONTOGRAMA-T16.md` §9): código K («Pulpo pulpar», ¿pólipo?), Z1–Z4 como subtipos de Z, dentición mixta, definición de CPO-D (hoy no se calcula) y colores. Mientras tanto: una cara admite un solo código y una pieza puede tener varios códigos distintos.
 2. Confirmar con el cliente que el sistema reserva siempre 45 min por consulta, aunque algunas duren 30 (V-20).
 3. Confirmar que, si el paciente paga pero no entrega el comprobante en 8 min, la reserva se cae y lo resuelve por WhatsApp con el dentista (V-21, riesgo 2).
 4. Propuestas aún sin confirmar: revisión de fichas migradas por el dentista (V-11b).

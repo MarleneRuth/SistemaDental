@@ -26,7 +26,7 @@ test.describe('reserva pública (asistente)', () => {
     await loginAsDentist(page);
     for (const [d, from, to] of [
       [day, '08:00', '12:00'],
-      [otherDay, '08:00', '09:30'],
+      [otherDay, '08:00', '10:15'],
     ] as const) {
       try {
         await createInterval(page, d, from, to);
@@ -77,6 +77,27 @@ test.describe('reserva pública (asistente)', () => {
     // La franja ya no se ofrece a otra persona
     const slots = await (await request.get(`/api/v1/availability/slots?date=${day}`)).json();
     expect(slots.slots.map((s: { startsLocal: string }) => s.startsLocal)).not.toContain('08:00');
+  });
+
+  test('si se recarga o se cierra la pestaña en el pago, la reserva y el contador siguen', async ({
+    page,
+  }) => {
+    const suffix = `${desktop ? '10' : '20'}06`;
+    await bookThroughWizard(page, { day: otherDay, hour: '09:30', patient: newPatient(suffix) });
+    const url = page.url();
+
+    // El teléfono descarta la pestaña: al volver, la página se carga de nuevo
+    await page.goto('about:blank');
+    await page.goto(url);
+    const ok = page.getByRole('status').filter({ hasText: 'Tu horario está apartado' });
+    await expect(ok).toBeVisible();
+    await expect(ok.getByLabel(/Tiempo restante 0[0-7]:\d\d/)).toBeVisible();
+    await expect(page.getByLabel('Número de comprobante')).toBeEditable();
+
+    await page.getByLabel('Número de comprobante').fill(`RECARGA-${suffix}`);
+    await page.getByRole('button', { name: 'Enviar comprobante' }).click();
+    await expect(page.getByText('Comprobante recibido, pendiente de confirmación')).toBeVisible();
+    await expect(page).toHaveURL(url);
   });
 
   test('Atrás no pierde lo escrito', async ({ page }) => {

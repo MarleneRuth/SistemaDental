@@ -1,20 +1,73 @@
 /*
  * Estilos base de Renovando Sonrisas. Los colores y medidas viven en variables (tokens):
  * para cambiar la identidad visual se editan aquí, no en cada componente.
+ * Paleta de la marca, medida sobre el logo: azul marino #053D5A (primario, 30 %), turquesa
+ * #039C9C (acento, 10 %; #027878 para texto blanco y enlaces), turquesa brillante #03B8B6
+ * (decoración), blanco suave #F5F6F6 (fondo, 60 %) y negro para el texto. Solo modo claro.
+ * Todo par texto/fondo cumple WCAG AA (≥ 4,5:1); bordes de campos y foco, ≥ 3:1.
  */
 :root {
-  --color-primary: #0f6e74;
-  --color-primary-hover: #0b575c;
-  --color-primary-soft: #e3f2f2;
-  --color-text: #1d2a2e;
-  --color-muted: #5b6b70;
-  --color-border: #d5dfe1;
-  --color-bg: #f6f9f9;
+  /* Escalas de la marca */
+  --primary-50: #f0f3f5;
+  --primary-100: #dce4e8;
+  --primary-200: #b4c5ce;
+  --primary-300: #829eac;
+  --primary-600: #144964;
+  --primary-700: #053d5a; /* azul marino del logo */
+  --primary-800: #043046;
+  --accent-50: #ebf7f7;
+  --accent-200: #9fd9d9;
+  --accent-500: #03b8b6; /* turquesa brillante del logo */
+  --accent-600: #039c9c; /* turquesa del logo */
+  --accent-700: #027878;
+  --accent-800: #026363;
+  --neutral-50: #f5f6f6;
+  --neutral-100: #eaeced;
+  --neutral-200: #dde1e4;
+  --neutral-300: #c8cfd4;
+  --neutral-500: #7a858d;
+  --neutral-600: #5a6771;
+  --neutral-700: #3f4b55;
+
+  /* Roles */
+  --color-primary: var(--primary-700);
+  --color-primary-hover: var(--primary-800);
+  --color-primary-soft: var(--primary-100);
+  --color-accent: var(--accent-700);
+  --color-accent-hover: var(--accent-800);
+  --color-link: var(--accent-700);
+  --color-focus: var(--accent-600);
+  --color-text: #000000;
+  --color-muted: var(--neutral-600);
+  --color-border: var(--neutral-200);
+  --color-input-border: var(--neutral-500);
+  --color-bg: var(--neutral-50);
   --color-surface: #ffffff;
-  --color-danger: #b3261e;
-  --color-danger-soft: #fdecea;
-  --color-success: #1e7a3c;
-  --color-success-soft: #e6f4ea;
+  --color-hover: var(--neutral-100);
+  --color-danger: #9b2a22;
+  --color-danger-soft: #fcedec;
+  --color-success: #1f6b41;
+  --color-success-soft: #eaf6ee;
+
+  /* Estados de consulta (texto / fondo / borde) */
+  --status-pending-fg: #6b4600;
+  --status-pending-bg: #fdf5e6;
+  --status-pending-border: #f2cd85;
+  --status-confirmed-fg: #174f31;
+  --status-confirmed-bg: #eaf6ee;
+  --status-confirmed-border: #a6d8b7;
+  --status-cancelled-fg: #77201a;
+  --status-cancelled-bg: #fcedec;
+  --status-cancelled-border: #eeaaa4;
+  --status-expired-fg: var(--neutral-700);
+  --status-expired-bg: var(--neutral-200);
+  --status-expired-border: var(--neutral-300);
+  --status-completed-fg: #204474;
+  --status-completed-bg: #ebf2fb;
+  --status-completed-border: #a9c6ec;
+  --status-noshow-fg: #753616;
+  --status-noshow-bg: #fdf0e8;
+  --status-noshow-border: #f1b595;
   --radius: 10px;
   --space-1: 4px;
   --space-2: 8px;
@@ -22,7 +75,7 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 * {
@@ -43,7 +96,7 @@ body {
 }
 
 a {
-  color: var(--color-primary);
+  color: var(--color-link);
 }
 
 h1,
@@ -149,9 +202,10 @@ h3 {
 .field textarea {
   font: inherit;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input-border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
+  color: var(--color-text);
   width: 100%;
 }
 
@@ -159,8 +213,8 @@ h3 {
 .field select:focus-visible,
 .field textarea:focus-visible,
 .btn:focus-visible {
-  outline: 3px solid var(--color-primary-soft);
-  outline-offset: 1px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
   border-color: var(--color-primary);
 }
 
@@ -220,18 +274,20 @@ h3 {
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  background: var(--neutral-100);
+  border-color: var(--neutral-200);
+  color: var(--neutral-500);
   cursor: not-allowed;
 }
 
 .btn-secondary {
   background: var(--color-surface);
   color: var(--color-primary);
-  border-color: var(--color-border);
+  border-color: var(--primary-300);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--color-primary-soft);
+  background: var(--primary-50);
 }
 
 .btn-row {
@@ -292,13 +348,15 @@ h3 {
   font-weight: 600;
   padding: 2px var(--space-2);
   border-radius: 999px;
-  background: var(--color-success-soft);
-  color: var(--color-success);
+  border: 1px solid var(--status-confirmed-border);
+  background: var(--status-confirmed-bg);
+  color: var(--status-confirmed-fg);
 }
 
 .badge-off {
-  background: #eceff0;
-  color: var(--color-muted);
+  border-color: var(--status-expired-border);
+  background: var(--status-expired-bg);
+  color: var(--status-expired-fg);
 }
 
 .section {
@@ -330,18 +388,28 @@ h3 {
 }
 
 .badge-warn {
-  background: #fff4d6;
-  color: #7a5200;
+  border-color: var(--status-pending-border);
+  background: var(--status-pending-bg);
+  color: var(--status-pending-fg);
 }
 
 .badge-danger {
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
+  border-color: var(--status-cancelled-border);
+  background: var(--status-cancelled-bg);
+  color: var(--status-cancelled-fg);
 }
 
 .badge-info {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  border-color: var(--status-completed-border);
+  background: var(--status-completed-bg);
+  color: var(--status-completed-fg);
+}
+
+/* No asistió: naranja propio, para no confundirse con «Cancelada». */
+.badge-noshow {
+  border-color: var(--status-noshow-border);
+  background: var(--status-noshow-bg);
+  color: var(--status-noshow-fg);
 }
 
 .btn-danger {

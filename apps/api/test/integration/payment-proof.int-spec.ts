@@ -119,6 +119,7 @@ describe('comprobante de pago (T-07, PostgreSQL real)', () => {
         'endsAt',
         'holdExpired',
         'id',
+        'payment',
         'paymentReceived',
         'startsAt',
         'status',
@@ -133,9 +134,16 @@ describe('comprobante de pago (T-07, PostgreSQL real)', () => {
         paymentReceived: false,
         holdExpired: false,
         clinic: { address: 'Calle Ficticia 123, Santa Cruz', whatsappPhone: '+59170000000' },
+        // Mientras espera el pago, lo necesario para pagar aunque se cierre el navegador
+        payment: {
+          holdExpiresAt: booking.holdExpiresAt,
+          depositCents: booking.depositCents,
+          paymentQrRef: 'https://ejemplo.test/qr.png',
+        },
       });
       // Nada del paciente: ni nombre, ni celular, ni correo
-      expect(JSON.stringify(res.body)).not.toMatch(/Comprobante|7400|ejemplo\.test/);
+      // (el QR de prueba vive en ejemplo.test: se busca el correo, con @)
+      expect(JSON.stringify(res.body)).not.toMatch(/Comprobante|7400|@ejemplo\.test/);
     });
 
     it('indica el comprobante recibido y la confirmación', async () => {
@@ -145,6 +153,7 @@ describe('comprobante de pago (T-07, PostgreSQL real)', () => {
         status: 'por_pagar',
         paymentReceived: true,
         holdExpired: false,
+        payment: null,
       });
       await ctx
         .http()
@@ -161,6 +170,7 @@ describe('comprobante de pago (T-07, PostgreSQL real)', () => {
       expect((await detail(late.id).expect(200)).body).toMatchObject({
         status: 'por_pagar',
         holdExpired: true,
+        payment: null,
       });
       await ctx.db.query(
         `UPDATE appointment SET status = 'cancelada', cancel_reason = 'Reserva vencida',

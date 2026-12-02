@@ -1,6 +1,8 @@
 # Odontograma (T-16): qué es y cómo se construye
 
-**Estado:** PROPUESTA para revisión. La tarea sigue **bloqueada** hasta que la doctora confirme el catálogo de estados (V-25, ver §9).
+**Estado:** **IMPLEMENTADO** en la rama `feat/reservas-agenda-historia-clinica` (2026-12-02, sin versionar al registrar esto), con el diseño aprobado según la desarrolladora (`VALIDACION-REQUISITOS.md` §6.5: por superficie, 5 caras; sin costos). Quedan abiertas las preguntas §9.2–§9.7 y la lista Sí/No de la anamnesis.
+
+> **Cambio respecto de §5 y §6:** al confirmarse el registro **por superficie** y la ficha completa (anamnesis, estado bucal, plan), no se crearon las tablas `tooth_state` ni de catálogo. Todo se guarda en `clinical_version.chart` (`jsonb`, migración `1765500000000-AddClinicalChart`), dentro de la misma versión inmutable. El catálogo vive en `packages/contracts/src/odontogram.ts` (`TOOTH_STATES`) y la API rechaza piezas, códigos y caras fuera de él. Cambiar un nombre o agregar un código es un cambio de contratos con sus pruebas.
 **Para quién:** quien implemente T-16 (`docs/PLAN-IMPLEMENTACION.md`, TASK-504) y quien lo revise.
 **Depende de:** T-15 (historia clínica por versiones, ya hecha). **Fuentes:** `docs/DATA-MODEL.md` (`tooth_state`), `docs/VALIDACION-REQUISITOS.md` (V-10, V-19, V-25) y la hoja «Historia Clínica Odontológica» del consultorio (Art Dent).
 

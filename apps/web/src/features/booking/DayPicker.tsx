@@ -101,7 +101,12 @@ export function DayPicker({
           ›
         </button>
       </div>
-      <div className={styles.calendarGrid} role="group" aria-labelledby={`${id}-month`}>
+      <div
+        key={`${view.year}-${view.month}`}
+        className={styles.calendarGrid}
+        role="group"
+        aria-labelledby={`${id}-month`}
+      >
         {WEEKDAYS.map((name, index) => (
           <span
             key={name}

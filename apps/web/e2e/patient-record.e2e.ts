@@ -101,41 +101,83 @@ test.describe('historia clínica', () => {
     await expect(page.getByText('Al guardar se crea la versión 1.')).toBeVisible();
 
     // Vacío no crea nada
-    await page.getByRole('button', { name: 'Guardar historia' }).click();
+    const save = page.getByRole('button', { name: 'Guardar versión nueva' });
+    await save.click();
     await expect(page.getByRole('status').filter({ hasText: 'No hay cambios' })).toBeVisible();
 
-    await page.getByLabel('Anamnesis').fill('Sin alergias conocidas.');
-    await page.getByLabel('Índice (tipo)').fill('CPO-D');
-    await page.getByLabel('Índice (valor)').fill('3');
-    await page.getByLabel('Diagnóstico').fill('Caries en 36');
-    await page.getByRole('button', { name: 'Guardar historia' }).click();
+    // Anamnesis y estado bucal
+    await page.getByLabel('Motivo de consulta').fill('Dolor al masticar');
+    await page.getByLabel('Pulso (lat/min)').fill('72');
+    await page.getByLabel('Mañana').check();
+    await page.getByLabel('Otros antecedentes (texto libre)').fill('Sin alergias conocidas.');
+    await expect(page.getByText('Versión nueva sin guardar')).toBeVisible();
+
+    // Odontograma: pieza 16 con caries de dentina en O y M; pieza 55 ausente (completa)
+    const tooth = (n: string) => page.getByRole('button', { name: new RegExp(`^Pieza ${n}[,:]`) });
+    await tooth('16').click();
+    await expect(page.getByRole('heading', { name: 'Pieza 16' })).toBeVisible();
+    await page.getByLabel('Código del índice').selectOption('B');
+    await page.getByLabel('O Oclusal').check();
+    await page.getByLabel('M Mesial').check();
+    await page.getByRole('button', { name: 'Agregar marca' }).click();
+    await expect(tooth('16')).toHaveAccessibleName(/Pieza 16: B Carie de dentina \(M, O\)/);
+    // Una cara no puede tener dos códigos
+    await page.getByLabel('Código del índice').selectOption('Z');
+    await page.getByLabel('O Oclusal').check();
+    await page.getByRole('button', { name: 'Agregar marca' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'dos códigos' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cerrar pieza' }).click();
+
+    await tooth('55').click();
+    await page.getByLabel('Código del índice').selectOption('Y');
+    await page.getByRole('button', { name: 'Agregar marca' }).click();
+    await page.getByRole('button', { name: 'Cerrar pieza' }).click();
+
+    // El plan se llena solo con los hallazgos; la pieza ausente aparece solo al pedirla
+    await page.getByLabel('Tratamiento pieza 16 (B)').fill('Obturación');
+    await expect(page.getByLabel('Tratamiento pieza 55 (Y)')).toHaveCount(0);
+    await page.getByLabel('Mostrar también piezas sanas, ausentes y tratadas').check();
+    await expect(page.getByLabel('Tratamiento pieza 55 (Y)')).toBeVisible();
+    await page.getByLabel('Diagnóstico general / observaciones').fill('Caries en 16');
+
+    // Vista previa de lo que se guardaría
+    await page.getByText('Ver los datos que se guardarían (JSON)').click();
+    await expect(page.locator('pre')).toContainText('"treatment": "Obturación"');
+
+    await save.click();
     await expect(
       page.getByRole('status').filter({ hasText: 'Se guardó la versión 1.' }),
     ).toBeVisible();
 
     // Sin cambios: no crea versión
-    await page.getByRole('button', { name: 'Guardar historia' }).click();
+    await save.click();
     await expect(page.getByRole('status').filter({ hasText: 'No hay cambios' })).toBeVisible();
     await expect(page.getByText('Versión vigente: 1')).toBeVisible();
 
-    await page.getByLabel('Diagnóstico').fill('Caries en 36 y 37');
-    await page.getByRole('button', { name: 'Guardar historia' }).click();
+    // Cambiar la pieza 16 a obturada crea la versión 2
+    await tooth('16').click();
+    await page.getByRole('button', { name: 'Quitar B de la pieza 16' }).click();
+    await page.getByLabel('Código del índice').selectOption('Z');
+    await page.getByLabel('O Oclusal').check();
+    await page.getByRole('button', { name: 'Agregar marca' }).click();
+    await save.click();
     await expect(
       page.getByRole('status').filter({ hasText: 'Se guardó la versión 2.' }),
     ).toBeVisible();
     await expect(page.getByText('Versión vigente: 2')).toBeVisible();
 
-    // La versión 1 se puede ver, en solo lectura, con su contenido original
+    // La versión 1 se ve en solo lectura, con el odontograma como estaba
     await page.getByRole('button', { name: 'Ver versión 1' }).click();
-    const old = page.getByLabel('Versión 1', { exact: true });
-    await expect(old).toContainText('Caries en 36');
-    await expect(old).not.toContainText('36 y 37');
-    await expect(old.locator('textarea, input')).toHaveCount(0);
+    const old = page.getByRole('region', { name: 'Versión 1', exact: true });
+    await expect(old).toContainText('Dolor al masticar');
+    await expect(old.getByRole('img', { name: /^Pieza 16: B Carie de dentina/ })).toBeVisible();
+    await expect(old.getByRole('textbox')).toHaveCount(0);
 
     // Al recargar, el formulario trae la versión vigente
     await page.reload();
     await page.waitForLoadState('networkidle');
-    await expect(page.getByLabel('Diagnóstico')).toHaveValue('Caries en 36 y 37');
+    await expect(page.getByLabel('Motivo de consulta')).toHaveValue('Dolor al masticar');
+    await expect(tooth('16')).toHaveAccessibleName(/Pieza 16: Z Obturado \(O\)/);
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

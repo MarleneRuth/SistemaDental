@@ -5,19 +5,32 @@
  * Puntos de corte: celular < 600 px · tableta 600–1023 px · escritorio ≥ 1024 px.
  */
 .root {
-  --pt-ivory: #f6f3ec;
-  --pt-paper: #fcfbf8;
-  --pt-pine: #123d3a;
-  --pt-pine-2: #1d5550;
-  --pt-mint: #cfe6dd;
-  --pt-mint-soft: #e7f1ec;
-  --pt-ink: #1f2423;
-  --pt-body: #3c4643;
-  --pt-muted: #55605c;
-  --pt-line: #ddd8cc;
-  --pt-on-pine: #f6f3ec;
+  /* Paleta de la marca, medida sobre el logo (ver globals.css): los nombres «pine/mint» se
+     conservan para no tocar cada regla, pero son el azul marino y el turquesa del logo. Solo
+     modo claro. */
+  --pt-ivory: #f5f6f6; /* fondo, 60 % */
+  --pt-paper: #ffffff; /* tarjetas */
+  --pt-pine: #053d5a; /* azul marino del logo («Renovando»), 30 % */
+  --pt-pine-2: #043046; /* azul marino al pasar el mouse */
+  --pt-mint: #d2eded; /* turquesa claro (accent-100) */
+  --pt-mint-soft: #ebf7f7; /* turquesa muy claro (accent-50) */
+  --pt-ink: #000000;
+  --pt-body: #3f4b55;
+  --pt-muted: #5a6771;
+  --pt-line: #dde1e4;
+  --pt-on-pine: #ffffff;
+  --pt-on-pine-soft: #9fd9d9; /* texto secundario sobre azul marino (7,36:1) */
+  --pt-accent: #027878; /* turquesa para botón principal, enlaces y acentos (5,30:1 con blanco) */
+  --pt-accent-hover: #026363;
+  --pt-teal: #039c9c; /* turquesa del logo («Sonrisas»): líneas y bordes decorativos */
+  --pt-teal-bright: #03b8b6; /* turquesa brillante del logo (anillo y estrellas) */
+  --pt-input-border: #7a858d;
+  --pt-error: #9b2a22;
+  --pt-error-bg: #fcedec;
+  --pt-focus: #039c9c; /* anillo de foco sobre fondos claros (≥ 3:1) */
+  --pt-focus-on-dark: #03b8b6; /* anillo de foco sobre azul marino (4,69:1) */
   --pt-gutter: 16px;
-  --pt-display: Georgia, 'Times New Roman', serif;
+  --pt-display: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   background: var(--pt-ivory);
   color: var(--pt-ink);
@@ -45,7 +58,7 @@
 }
 
 .root :focus-visible {
-  outline: 3px solid #2f55d4;
+  outline: 3px solid var(--pt-focus);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -80,20 +93,16 @@
   min-width: 0;
 }
 
-.brandName {
+.brandLogo {
   display: block;
-  font-family: var(--pt-display);
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--pt-pine);
-  line-height: 1.1;
+  height: 60px;
+  width: auto;
 }
 
-.brandTag {
-  display: block;
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  color: var(--pt-muted);
+@media (max-width: 599px) {
+  .brandLogo {
+    height: 40px;
+  }
 }
 
 .nav {
@@ -118,6 +127,13 @@
     color: var(--pt-pine);
     text-decoration: underline;
   }
+}
+
+/* En secciones de fondo azul pizarra, el foco usa un turquesa claro (≥ 3:1). */
+.arch,
+.contact,
+.chatHead {
+  --pt-focus: var(--pt-focus-on-dark);
 }
 
 /* ---------- Botones ---------- */
@@ -156,6 +172,18 @@
   background: var(--pt-mint-soft);
 }
 
+/* Acento (10 %): solo la acción principal, «Reservar cita». */
+.buttonAccent {
+  background: var(--pt-accent);
+  border-color: var(--pt-accent);
+  color: #ffffff !important;
+}
+
+.buttonAccent:hover {
+  background: var(--pt-accent-hover);
+  border-color: var(--pt-accent-hover);
+}
+
 .button:disabled,
 .buttonOutline:disabled {
   opacity: 0.45;
@@ -186,10 +214,13 @@
 }
 
 .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0 0 12px;
   font-size: 0.78rem;
   letter-spacing: 0.16em;
-  color: var(--pt-pine-2);
+  color: var(--pt-accent);
   font-weight: 600;
 }
 
@@ -204,7 +235,16 @@
 
 .heroTitle em {
   font-style: italic;
-  color: var(--pt-pine-2);
+  color: var(--pt-accent);
+}
+
+/* Como en el logo: una línea turquesa antes de «CONSULTORIO DENTAL». */
+.eyebrow::before {
+  content: '';
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pt-teal);
 }
 
 .heroLead {
@@ -238,7 +278,7 @@
   margin: 0;
   font-size: 0.78rem;
   letter-spacing: 0.14em;
-  color: #b5cfc8;
+  color: var(--pt-on-pine-soft);
 }
 
 .archValue {
@@ -251,7 +291,7 @@
 .archNote {
   margin: 0;
   font-size: 0.9rem;
-  color: #b5cfc8;
+  color: var(--pt-on-pine-soft);
 }
 
 /* ---------- Cinta de confianza ---------- */
@@ -350,8 +390,8 @@
 }
 
 .notice {
-  background: #f8e9e4;
-  color: #8a2a18;
+  background: var(--pt-error-bg);
+  color: var(--pt-error);
   border-radius: 12px;
   padding: 14px 16px;
 }
@@ -366,7 +406,7 @@
 }
 
 .contact .sectionLead {
-  color: #b5cfc8;
+  color: var(--pt-on-pine-soft);
 }
 
 .contact .button {
@@ -447,7 +487,7 @@
 .fieldGroup select {
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid #b9b3a4;
+  border: 1px solid var(--pt-input-border);
   border-radius: 12px;
   background: #fff;
   font: inherit;
@@ -539,8 +579,8 @@
 }
 
 .errorBox {
-  background: #f8e9e4;
-  color: #8a2a18;
+  background: var(--pt-error-bg);
+  color: var(--pt-error);
   border-radius: 12px;
   padding: 12px 14px;
   margin-bottom: 16px;
@@ -588,7 +628,7 @@
 
 .stepperItem[data-state='done']::before,
 .stepperItem[data-state='current']::before {
-  background: var(--pt-pine-2);
+  background: var(--pt-teal);
 }
 
 .stepperNumber {
@@ -605,7 +645,7 @@
 }
 
 .stepperItem[data-state='done'] .stepperNumber {
-  border-color: var(--pt-pine-2);
+  border-color: var(--pt-teal);
   background: var(--pt-mint);
   color: var(--pt-pine);
 }
@@ -781,7 +821,7 @@
 .dayButton {
   min-height: 44px;
   border-radius: 12px;
-  border: 2px solid var(--pt-pine-2);
+  border: 2px solid var(--pt-teal);
   background: var(--pt-mint-soft);
   color: var(--pt-pine);
   font: inherit;
@@ -793,7 +833,7 @@
 .dayButton:disabled {
   border-color: transparent;
   background: transparent;
-  color: #a9a597;
+  color: var(--pt-muted);
   font-weight: 400;
   cursor: default;
 }
@@ -804,13 +844,142 @@
   color: var(--pt-on-pine);
 }
 
+/* ---------- Movimiento (reserva) ----------
+ * Suave y corto (150–300 ms): acompaña sin distraer. Quien pide menos movimiento en su sistema
+ * (prefers-reduced-motion) no ve ninguna animación (al final de este bloque).
+ */
+.root {
+  --pt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ptEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ptFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ptPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Cada paso entra con un leve deslizamiento al mostrarse. */
+.wizard .stepCard,
+.wizard .success,
+.bookingCard {
+  animation: ptEnter 0.32s var(--pt-ease) both;
+}
+
+/* Barra de progreso: la línea y el número cambian de color con suavidad. */
+.stepperItem::before {
+  transition: background-color 0.35s var(--pt-ease);
+}
+
+.stepperNumber {
+  transition:
+    background-color 0.3s var(--pt-ease),
+    border-color 0.3s var(--pt-ease),
+    color 0.3s var(--pt-ease),
+    transform 0.3s var(--pt-ease);
+}
+
+.stepperItem[data-state='current'] .stepperNumber {
+  transform: scale(1.08);
+}
+
+/* Botones y tarjetas: se elevan al pasar el mouse y se hunden al tocarlos. */
+.button,
+.buttonOutline,
+.serviceCard,
+.choiceButton,
+.slot,
+.dayButton,
+.calendarNav {
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.2s ease,
+    transform 0.18s var(--pt-ease);
+}
+
+.serviceCard:hover,
+.choiceButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(5, 61, 90, 0.12);
+}
+
+.button:active:not(:disabled),
+.buttonOutline:active:not(:disabled),
+.serviceCard:active,
+.choiceButton:active,
+.slot:active,
+.dayButton:active:not(:disabled),
+.calendarNav:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Al elegir día u hora, un pequeño «pop» confirma la selección. */
+.dayButton[aria-pressed='true'],
+.slot[aria-pressed='true'],
+.serviceCard[aria-pressed='true'],
+.choiceButton[aria-pressed='true'] {
+  animation: ptPop 0.28s var(--pt-ease);
+}
+
+/* El mes nuevo aparece con un fundido; las horas, en cascada corta. */
+.calendarGrid {
+  animation: ptFade 0.25s ease both;
+}
+
+.slots li {
+  animation: ptEnter 0.26s var(--pt-ease) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+/* Mensajes de error y avisos: entran sin sobresalto. */
+.errorBox,
+.statusBadge {
+  animation: ptEnter 0.25s var(--pt-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root *,
+  .root *::before,
+  .root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* ---------- Página de la reserva ---------- */
 .bookingCard {
   display: grid;
   gap: 12px;
   background: var(--pt-paper);
   border: 1px solid var(--pt-line);
-  border-top: 6px solid var(--pt-pine-2);
+  border-top: 6px solid var(--pt-teal);
   border-radius: 20px;
   padding: 24px;
 }
@@ -820,7 +989,7 @@
 }
 
 .bookingCard[data-tone='alert'] {
-  border-top-color: #b4532f;
+  border-top-color: var(--pt-error);
 }
 
 .bookingCard p {
@@ -859,7 +1028,7 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(18, 61, 58, 0.25);
+  box-shadow: 0 6px 18px rgba(5, 61, 90, 0.25);
 }
 
 .chatPanel {
@@ -874,7 +1043,7 @@
   background: var(--pt-paper);
   border: 1px solid var(--pt-line);
   border-radius: 20px;
-  box-shadow: 0 12px 36px rgba(18, 61, 58, 0.28);
+  box-shadow: 0 12px 36px rgba(5, 61, 90, 0.28);
   overflow: hidden;
 }
 
@@ -988,7 +1157,7 @@
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid #b9b3a4;
+  border: 1px solid var(--pt-input-border);
   border-radius: 12px;
   font: inherit;
 }

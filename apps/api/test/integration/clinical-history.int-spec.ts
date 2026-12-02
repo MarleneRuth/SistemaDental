@@ -1,3 +1,4 @@
+import { emptyClinicalChart, type ClinicalChart } from '@sistema-dental/contracts';
 import { startTestApp, TEST_WEB_ORIGIN, type TestApp } from './helpers';
 import { insertPatient } from './patient-fixtures';
 
@@ -12,6 +13,11 @@ describe('historia clínica por versiones (T-15, PostgreSQL real)', () => {
     dentalIndexType: 'CPO-D',
     dentalIndexValue: '3',
     diagnosis: 'Caries en 36',
+    chart: emptyClinicalChart(),
+    ...over,
+  });
+  const chart = (over: Partial<ClinicalChart> = {}): ClinicalChart => ({
+    ...emptyClinicalChart(),
     ...over,
   });
   const url = (id = patientId) => `/api/v1/admin/patients/${id}/clinical-history`;
@@ -55,13 +61,24 @@ describe('historia clínica por versiones (T-15, PostgreSQL real)', () => {
     await save(content({ anamnesis: 'a'.repeat(5001) })).expect(400);
     await save(content({ diagnosis: 'a'.repeat(2001) })).expect(400);
     await save(content({ dentalIndexType: 'a'.repeat(41) })).expect(400);
+    // Sin ficha o con ficha inválida
+    const noChart: Record<string, unknown> = content();
+    delete noChart.chart;
+    await save(noChart).expect(400);
+    await save(content({ chart: 'x' })).expect(400);
   });
 
   it('sin historia: vigente nula y ninguna versión; guardar todo vacío no crea nada', async () => {
     const res = await read().expect(200);
     expect(res.body).toEqual({ current: null, versions: [] });
     const empty = await save(
-      content({ anamnesis: ' ', dentalIndexType: '', dentalIndexValue: '', diagnosis: '\n' }),
+      content({
+        anamnesis: ' ',
+        dentalIndexType: '',
+        dentalIndexValue: '',
+        diagnosis: '\n',
+        chart: chart({ consultationReason: '  ' }),
+      }),
     ).expect(200);
     expect(empty.body).toEqual({ saved: false, current: null });
   });
@@ -156,6 +173,103 @@ describe('historia clínica por versiones (T-15, PostgreSQL real)', () => {
     expect(numbers.map((r: { version_number: number }) => r.version_number)).toEqual([1, 2, 3, 4]);
   });
 
+  describe('ficha y odontograma (T-16)', () => {
+    let id: string;
+    const teeth: ClinicalChart['teeth'] = [
+      { tooth: '36', code: 'B', faces: ['O', 'M'], treatment: 'Obturación' },
+      { tooth: '55', code: 'Y', faces: [], treatment: '' },
+      { tooth: '16', code: 'Z', faces: ['O'], treatment: '' },
+    ];
+    const full = (over: Partial<ClinicalChart> = {}) =>
+      content({
+        chart: chart({
+          consultationReason: 'Dolor al masticar',
+          familyHistory: { father: 'Diabetes', mother: '', others: '' },
+          vitalSigns: { bloodPressure: '120/80', pulse: '72', temperature: '36.5' },
+          brushType: 'Suave',
+          brushingTechnique: 'Horizontal',
+          brushing: { morning: true, afternoon: false, night: true },
+          oralState: 'Placa moderada',
+          teeth,
+          ...over,
+        }),
+      });
+
+    beforeAll(async () => {
+      id = await newPatient('Paciente Odontograma', '75800005');
+    });
+
+    it('guarda la ficha completa y la devuelve en orden canónico', async () => {
+      const res = await save(full(), id).expect(200);
+      expect(res.body.saved).toBe(true);
+      expect(res.body.current.chart.teeth.map((t: { tooth: string }) => t.tooth)).toEqual([
+        '16',
+        '36',
+        '55',
+      ]);
+      expect(res.body.current.chart.teeth[1]).toEqual({
+        tooth: '36',
+        code: 'B',
+        faces: ['M', 'O'],
+        treatment: 'Obturación',
+      });
+      expect(res.body.current.chart.vitalSigns.pulse).toBe('72');
+    });
+
+    it('rechaza pieza, código, cara o campos inválidos (400, en español)', async () => {
+      const bad = async (over: Partial<ClinicalChart>, pattern: RegExp) => {
+        const res = await save(full(over), id).expect(400);
+        expect(JSON.stringify(res.body)).toMatch(pattern);
+      };
+      await bad({ teeth: [{ tooth: '19', code: 'A', faces: [], treatment: '' }] }, /FDI/);
+      await bad({ teeth: [{ tooth: '16', code: 'Z9', faces: [], treatment: '' }] }, /código/);
+      await bad(
+        { teeth: [{ tooth: '16', code: 'A', faces: ['X' as 'O'], treatment: '' }] },
+        /cara/,
+      );
+      await bad(
+        {
+          teeth: [
+            { tooth: '16', code: 'A', faces: ['O'], treatment: '' },
+            { tooth: '16', code: 'B', faces: ['O'], treatment: '' },
+          ],
+        },
+        /dos códigos/,
+      );
+      await bad({ answers: { inventada: 'si' } }, /anamnesis/);
+      await bad({ consultationReason: 'a'.repeat(1001) }, /demasiado largo/);
+      const extra = { ...full().chart, extra: true };
+      await save(content({ chart: extra }), id).expect(400);
+    });
+
+    it('el mismo odontograma en otro orden no crea versión; cambiar un código sí', async () => {
+      const same = await save(full({ teeth: [...teeth].reverse() }), id).expect(200);
+      expect(same.body).toMatchObject({ saved: false, current: { versionNumber: 1 } });
+
+      const changed = teeth.map((t) => (t.tooth === '16' ? { ...t, code: 'Z1' } : t));
+      const res = await save(full({ teeth: changed }), id).expect(200);
+      expect(res.body).toMatchObject({ saved: true, current: { versionNumber: 2 } });
+
+      const old = await ctx
+        .http()
+        .get(`${url(id)}/versions/1`)
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(old.body.chart.teeth.find((t: { tooth: string }) => t.tooth === '16').code).toBe('Z');
+    });
+
+    it('la ficha tampoco se puede editar en la base (23514)', async () => {
+      await expect(
+        ctx.db.query(`UPDATE clinical_version SET chart = '{}'::jsonb`),
+      ).rejects.toMatchObject({ code: '23514' });
+    });
+
+    it('una versión guardada antes de T-16 (ficha {}) se lee con la ficha vacía', async () => {
+      const res = await read().expect(200);
+      expect(res.body.current.chart).toEqual(emptyClinicalChart());
+    });
+  });
+
   it('audita lecturas y cambios sin copiar el contenido clínico', async () => {
     const rows = await ctx.db.query(
       `SELECT action, actor_kind, before_json, after_json FROM audit_log
@@ -167,7 +281,7 @@ describe('historia clínica por versiones (T-15, PostgreSQL real)', () => {
     );
     expect(rows.every((r: { actor_kind: string }) => r.actor_kind === 'dentist')).toBe(true);
     const dump = JSON.stringify(rows);
-    for (const secret of ['Caries', 'alergias', 'Gingivitis', 'CPO-D']) {
+    for (const secret of ['Caries', 'alergias', 'Gingivitis', 'CPO-D', 'Obturación', 'masticar']) {
       expect(dump).not.toContain(secret);
     }
   });
