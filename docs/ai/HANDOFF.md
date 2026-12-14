@@ -1,5 +1,23 @@
 # HANDOFF — continuidad
 
+## Punto de reanudación 2026-12-14
+
+- F7 (CSP, idempotencia, cobertura de rutas, límites y R-1) está en `main` y en `origin/main` por *fast-forward*, sin PR. `apps/web/src/types/images.d.ts` sigue fuera de Git (decisión del propietario).
+- Trampa: la E2E completa falla 1–3 pruebas en escritorio por la compilación en frío de `next dev` (expect de 5 s). Pendiente: subir esos tiempos o correr la E2E contra `next build` + `next start`.
+- Siguiente:
+  1. Mirar la CI de `main` en GitHub.
+  2. Estabilizar la E2E (punto anterior).
+  3. F8 (k6).
+
+## Punto de reanudación 2026-12-07 (superado)
+
+- Rama `fix/f7-limites-seguridad`. Subidos: `28e0c89` y `be8a880`. **Sin versionar:** R-1 (login por origen y orígenes conocidos; ver STATUS) y `apps/web/src/types/images.d.ts` (fuera por decisión del propietario).
+- Siguiente:
+  1. Autorizar STAGE/COMMIT/PUSH de R-1.
+  2. Correr la E2E completa (lejos de la medianoche).
+  3. Abrir el PR hacia `main` y mirar la CI.
+  4. F8 (k6).
+
 ## Sesión 2026-12-07 00:10 (America/La_Paz) — F7 parcial cerrada
 
 **as_of_sha:** `28e0c89` (`fix/f7-limites-seguridad`, = origin) + cambios sin versionar · **Procedencia:** Claude Code en Windows.

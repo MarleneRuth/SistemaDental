@@ -108,6 +108,12 @@ Los campos `?` son opcionales; `PK`/`FK`/`UNIQUE` indican restricciones propuest
 - PK `(scope varchar(40), key varchar(128))`; `request_hash char(64)` (SHA-256 del cuerpo en JSON canónico, nunca el cuerpo); `status_code int?`; `response jsonb?` (la respuesta pública, sin datos del paciente); `created_at`; `expires_at timestamptz` con índice.
 - Migración `1765700000000-CreateIdempotencyKey`. Uso: `POST /appointments` con cabecera `Idempotency-Key` (scope `appointments.create`). La clave se reclama fuera de la transacción y se completa dentro de la que crea la cita; si falla, se libera. Vence a las 24 h y se borran todas las vencidas al reclamar una nueva.
 
+### `login_origin_failure` y `dentist_known_origin` — R-1 de F7 🆕 2026-12-07
+
+- `login_origin_failure`: `id uuid PK`; `origin_hash varchar(64)` (HMAC de la IP); `attempted_at timestamptz`. Diez fallos de login en 15 min desde un origen lo bloquean (429). Retención de 24 h.
+- `dentist_known_origin`: PK `(user_id FK dentist_user ON DELETE CASCADE, origin_hash)`; `last_success_at`. Desde estos orígenes (éxito en los últimos 30 días) no se aplica el bloqueo de la cuenta. Se borran si la cuenta se bloquea desde el cambio de contraseña.
+- Migración `1765800000000-LoginOriginProtection`.
+
 ## Relaciones principales (modelo tentativo)
 
 ```mermaid

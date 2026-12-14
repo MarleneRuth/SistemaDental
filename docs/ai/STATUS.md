@@ -1,5 +1,27 @@
 # STATUS — Estado vigente
 
+## Actualización 2026-12-14 (America/La_Paz) — R-1 versionado y F7 unida a `main`
+
+**Procedencia:** Claude Code en `C:\dev\sistema-dental` (Windows 11).
+**as_of_sha:** base `be8a880` + commit de R-1 en `fix/f7-limites-seguridad`, unida a `main` por *fast-forward* (`main` no tenía commits propios) y subida a `origin/main`. Sin PR ni CI: el propietario pidió unir directo a `main`.
+
+- **Validaciones antes de la unión (2026-12-14):** lint, typecheck, build PASS; prettier PASS salvo `.impeccable/hook.cache.json` (excluido de Git); `pnpm test` contracts 49 y api 39 PASS; `pnpm test:integration` **318/318** PASS (23 suites, incluye la migración nueva).
+- **E2E completa (`pnpm test:e2e`, 13,2 min):** 98 passed, 3 failed, 1 skipped. Fallaron en escritorio `booking.e2e.ts:50`, `patient-record.e2e.ts:7` y `payment.e2e.ts` («Ver detalle», 30 s), todas por espera de UI («Cargando…» más de 5 s), la clase de fallo ya abierta por la compilación en frío de `next dev`. Al repetir los 3 archivos: 37/38 (volvió a fallar `patient-record.e2e.ts:7` [escritorio]); `patient-record.e2e.ts` solo: pasó en ambos proyectos (la repetición con `--repeat-each` choca con sus propios datos y no cuenta). Que no se deban a R-1: **NO VERIFICADO del todo** (no se corrió la línea base completa); R-1 solo toca el login y en las capturas la sesión estaba iniciada.
+- **Sin versionar a propósito:** `apps/web/src/types/images.d.ts` (decisión del propietario).
+- **Autorizaciones:** STAGE, COMMIT, merge a `main` y PUSH: **autorizados y hechos** el 2026-12-14. DEPLOY: no autorizado.
+
+---
+
+## Actualización 2026-12-07 (America/La_Paz) — R-1 implementado, SIN VERSIONAR
+
+**as_of_sha:** `be8a880` en `fix/f7-limites-seguridad` (= origin, verificado con `git ls-remote`). Los commits `28e0c89` y `be8a880` ya están subidos.
+
+- **R-1 (decidido por el propietario):** límite por origen en el login (10 fallos en 15 min, sea cual sea la cuenta) y bloqueo de la cuenta que no se aplica desde orígenes donde el dentista entró con éxito en los últimos 30 días. Migración `1765800000000-LoginOriginProtection`; `auth.service.ts`; 4 pruebas nuevas y 1 ajustada en `auth.int-spec.ts`.
+- **Validaciones:** prettier, lint, typecheck, build PASS; `pnpm test` api 39, web 42 PASS; `pnpm test:integration` **318/318** PASS; E2E `login.e2e.ts` + `csp.e2e.ts` 10/10 PASS. E2E completa: NO EJECUTADA para este cambio.
+- **Autorizaciones:** STAGE / COMMIT / PUSH de R-1: **pendientes**. DEPLOY: no autorizado.
+
+---
+
 ## Actualización 2026-12-07 00:10 (America/La_Paz) — F7 parcial cerrada (resto de hallazgos)
 
 **Procedencia:** Claude Code en `C:\dev\sistema-dental` (Windows 11, Node 24.22.3, Docker Desktop), skill `devsure-demo-backend`.

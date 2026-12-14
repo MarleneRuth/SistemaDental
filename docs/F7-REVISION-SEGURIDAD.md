@@ -32,7 +32,7 @@ Revisión **parcial**. Antes de desplegar falta la completa: escaneo ZAP, Nginx/
 
 | Id | Riesgo | Motivo / propuesta | Lo retoma |
 |---|---|---|---|
-| R-1 | **Bloqueo de la cuenta del dentista por terceros.** El bloqueo es por cuenta: cualquiera que sepa el usuario puede dejarla bloqueada **15 min** cada **5** intentos, de forma indefinida | Propuesta: además del bloqueo por cuenta, un límite por IP en el login, y que el bloqueo por cuenta no afecte a la IP desde la que el dentista ya inició sesión antes. Necesita decisión del propietario | F7 completa |
+| R-1 | ~~Bloqueo de la cuenta del dentista por terceros~~ **Arreglado (2026-12-07, decisión del propietario).** Ahora hay límite por origen en el login (**10** fallos en **15 min** bloquean ese origen, sea cual sea la cuenta), y el bloqueo de la cuenta no se aplica desde orígenes donde el dentista entró con éxito en los últimos **30 días** (tabla `dentist_known_origin`). Si la cuenta se bloquea desde el cambio de contraseña (sesión robada), se olvidan los orígenes conocidos | 4 pruebas nuevas en `auth.int-spec.ts` (migración `1765800000000`) | Cerrado (sin versionar) |
 | R-2 | CGNAT: varias personas detrás de una misma IP comparten el límite de reservas (**3**/**10**) | Valores confirmados por el propietario. Vigilar los 429 en producción | Operación |
 | R-3 | `TRUST_PROXY` y las cabeceras de Nginx (y el log de acceso de Nginx con `/reserva/:id`) | Solo se puede verificar en el VPS | C-04 / TASK-606 |
 | R-4 | Sin contrato OpenAPI versionado y comparado en CI | Agregarlo junto con el despliegue | F7 completa |
