@@ -67,7 +67,7 @@ Tamaño: **S** pequeña, **M** mediana, **L** grande. 🔒 = lógica crítica (c
 **T-01 · Configuración de la clínica** · M · TASK-201 · depende de B-05 (copiar el molde `treatments`)
 - Objetivo: el dentista configura precio de consulta (30 Bs), anticipo único, QR de pago y número de WhatsApp.
 - Tabla: `clinic_settings` (una sola fila).
-- Criterios: anticipo solo entre 10 y 20 Bs y no mayor que la consulta; cada cambio queda en auditoría; la imagen del QR **no** se guarda en Git.
+- Criterios: anticipo solo entre 10 y 30 Bs (V-32; antes 10–20) y no mayor que la consulta; cada cambio queda en auditoría; la imagen del QR **no** se guarda en Git.
 - Pruebas: anticipo 9,99 y 20,01 Bs rechazados; cambio auditado.
 
 **T-02 · Intervalos de atención** · M · TASK-202 · depende de B-04

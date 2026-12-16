@@ -2,6 +2,7 @@ import type { PublicClinicInfo, PublicTreatment } from '@sistema-dental/contract
 import { BookingWizard } from '@/features/booking/BookingWizard';
 import { ChatWidget } from '@/features/chat/ChatWidget';
 import { buildChatContext } from '@/features/chat/context';
+import { PortalFooter } from '@/features/portal/PortalFooter';
 import { PortalHeader } from '@/features/portal/PortalHeader';
 import { whatsappLink } from '@/features/portal/whatsapp';
 import { fetchPublic } from '@/lib/api-server';
@@ -23,6 +24,7 @@ export default async function BookPage() {
     <div className={styles.root}>
       <PortalHeader whatsapp={whatsapp} />
       <main className={`${styles.wrap} ${styles.bookWrap}`}>
+        <p className={styles.eyebrow}>RESERVA EN LÍNEA</p>
         <h1 className={styles.sectionTitle}>Reservar cita</h1>
         <p className={styles.sectionLead}>
           Reserva en pocos pasos. Cada consulta dura 45 minutos y tu horario queda apartado 8
@@ -36,6 +38,7 @@ export default async function BookPage() {
           <BookingWizard treatments={treatments} />
         )}
       </main>
+      <PortalFooter />
       <ChatWidget context={buildChatContext(treatments, clinic, whatsapp)} />
     </div>
   );

@@ -17,8 +17,8 @@ test.describe('portal público', () => {
 
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Renovando Sonrisas');
-    await expect(page.getByLabel('Valores de la consulta')).toContainText('Bs 30,00');
-    await expect(page.getByLabel('Valores de la consulta')).toContainText('Bs 15,50');
+    await expect(page.getByLabel('Anticipo para reservar')).toContainText('Bs 15,50');
+    await expect(page.getByLabel('Anticipo para reservar')).not.toContainText('Bs 30,00');
     await expect(page.getByRole('heading', { name: 'Limpieza', level: 3 })).toBeVisible();
 
     // Todos los botones de WhatsApp apuntan al número configurado

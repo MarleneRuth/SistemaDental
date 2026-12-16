@@ -19,9 +19,7 @@ export default function ClinicSettingsPage() {
   return (
     <>
       <h1>Configuración</h1>
-      <p className="muted">
-        Precio de la consulta, anticipo, QR de pago y WhatsApp. El saldo se paga en el consultorio.
-      </p>
+      <p className="muted">Precio de la consulta, anticipo, QR de pago y WhatsApp.</p>
       <section className="section card" aria-labelledby="datos">
         <h2 id="datos">Datos de la clínica</h2>
         {notice ? (

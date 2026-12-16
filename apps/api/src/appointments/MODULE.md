@@ -16,6 +16,7 @@ Citas. Por ahora solo la reserva pública; la agenda del dentista (T-10) y los c
 
 - Si algo falla, no queda ni la cita ni el paciente nuevo. Una carrera al crear el mismo paciente se reintenta una vez.
 - Auditoría `appointment_created` (actor anónimo): solo origen, estado y tratamiento, sin datos de contacto.
+- Aviso a la doctora (V-33): tras confirmar, `BookingNotifier` (Telegram si hay `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`) se llama sin esperarlo; si falla, la reserva sigue. Mensaje sin CI, celular ni correo.
 
 ## Vencimiento automático (T-08)
 

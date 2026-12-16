@@ -3,6 +3,7 @@ import { formatAppointmentTime } from '@/features/booking/api';
 import { BookingActions } from '@/features/booking/BookingActions';
 import { BookingStepper } from '@/features/booking/BookingStepper';
 import { PendingPayment } from '@/features/booking/PendingPayment';
+import { PortalFooter } from '@/features/portal/PortalFooter';
 import { PortalHeader } from '@/features/portal/PortalHeader';
 import { whatsappLink } from '@/features/portal/whatsapp';
 import { fetchPublic } from '@/lib/api-server';
@@ -42,7 +43,7 @@ function viewOf(b: PublicBookingDetail): View {
       return {
         title: '¡Tu consulta está confirmada!',
         badge: 'Confirmada',
-        message: 'Te esperamos. El saldo de la consulta se paga en el consultorio ese día.',
+        message: 'Te esperamos el día de tu consulta.',
         tone: 'ok',
         active: true,
       };
@@ -99,6 +100,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
       <div className={styles.root}>
         <PortalHeader whatsapp={whatsapp} />
         <main className={`${styles.wrap} ${styles.bookWrap}`}>
+          <p className={styles.eyebrow}>TU RESERVA</p>
           <h1 className={styles.sectionTitle}>Tu reserva</h1>
           <p className={styles.notice} role="alert">
             No encontramos esa reserva. Revisa el enlace o consulta tus reservas en «Mis consultas».
@@ -107,6 +109,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             Ir a Mis consultas
           </a>
         </main>
+        <PortalFooter />
       </div>
     );
   }
@@ -118,12 +121,14 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
       <div className={styles.root}>
         <PortalHeader whatsapp={whatsapp} />
         <main className={`${styles.wrap} ${styles.bookWrap}`}>
+          <p className={styles.eyebrow}>TU RESERVA</p>
           <h1 className={styles.sectionTitle}>Pago del anticipo</h1>
           <div className={styles.wizard}>
             <BookingStepper current="pago" />
             <PendingPayment booking={pending} />
           </div>
         </main>
+        <PortalFooter />
       </div>
     );
   }
@@ -139,6 +144,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
       <PortalHeader whatsapp={whatsapp} />
       <main className={`${styles.wrap} ${styles.bookWrap}`}>
         <section className={styles.bookingCard} data-tone={view.tone} aria-labelledby="titulo">
+          <p className={styles.eyebrow}>TU RESERVA</p>
           <h1 id="titulo" className={styles.sectionTitle}>
             {view.title}
           </h1>
@@ -187,6 +193,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           ) : null}
         </section>
       </main>
+      <PortalFooter />
     </div>
   );
 }

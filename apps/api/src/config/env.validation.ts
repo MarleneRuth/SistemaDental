@@ -14,6 +14,19 @@ export const envValidationSchema = Joi.object({
   /** Tarea que cancela reservas vencidas cada minuto (T-08). Por defecto activa, salvo en pruebas. */
   HOLD_EXPIRATION_JOB: Joi.boolean().optional(),
   EMAIL_OUTBOX_JOB: Joi.boolean().optional(),
+  /**
+   * Aviso a la doctora por Telegram cuando un paciente reserva (V-33). Sin token o sin chat no
+   * se envía nada. Por defecto activo, salvo en pruebas. El token es un secreto: solo en `.env`.
+   */
+  TELEGRAM_NOTIFICATIONS: Joi.boolean().optional(),
+  TELEGRAM_BOT_TOKEN: Joi.string()
+    .pattern(/^\d+:[\w-]+$/)
+    .allow('')
+    .optional(),
+  TELEGRAM_CHAT_ID: Joi.string()
+    .pattern(/^-?\d+$/)
+    .allow('')
+    .optional(),
   /** true cuando la API corre detrás de Nginx (producción). */
   TRUST_PROXY: Joi.boolean().default(false),
   /** Cookie de sesión solo por HTTPS. Por defecto: true en producción, false en desarrollo. */

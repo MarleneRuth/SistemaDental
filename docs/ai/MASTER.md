@@ -13,7 +13,7 @@
 
 ## Alcance acordable
 
-Un dentista, pacientes sin cuenta (nombre + celular), franjas de 45 min desde el día siguiente, reserva que aparta la franja 8 min, anticipo único 10–20 Bs sobre consulta de 30 Bs por QR externo, comprobante único, verificación manual, cinco estados de cita, historia clínica versionada, correo solo para cancelación y chat fijo. Las respuestas del cliente del 2026-11-20 (`docs/VALIDACION-REQUISITOS.md` §6–§6.3) prevalecen sobre el Word donde lo contradicen. Cualquier ampliación (roles, móvil, pasarela, IA, inventario) necesita nuevo requisito.
+Un dentista, pacientes sin cuenta (nombre + celular), franjas de 45 min desde el día siguiente, reserva que aparta la franja 8 min, anticipo único 10–30 Bs (V-32, PROPUESTA) sobre consulta de 30 Bs por QR externo, comprobante único, verificación manual, cinco estados de cita, historia clínica versionada, correo solo para cancelación y chat fijo. Las respuestas del cliente del 2026-11-20 (`docs/VALIDACION-REQUISITOS.md` §6–§6.3) prevalecen sobre el Word donde lo contradicen. Cualquier ampliación (roles, móvil, pasarela, IA, inventario) necesita nuevo requisito.
 
 ## Arquitectura de referencia (pendiente de ADR)
 

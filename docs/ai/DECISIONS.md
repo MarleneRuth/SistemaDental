@@ -34,7 +34,7 @@
 
 ## ADR-005 — Estado y reserva de consulta
 - **Status:** ACEPTADA por el cliente (V-05…V-09, V-15, V-17, V-20…V-23; última ronda registrada 2026-11-23). **Supera** al Word v4.2 en estados y en el momento del bloqueo.
-- **Decision:** **cinco estados**: `por_pagar`, `confirmada`, `completada`, `cancelada`, `no_asistio` (se elimina `pago_en_revision`). **Reserva tipo butaca:** la `por_pagar` aparta la franja desde su creación durante 8 min; sin comprobante en ese plazo se cancela; con comprobante sigue apartada hasta que el dentista confirme. Ocupan franja: `por_pagar` vigente, `confirmada`, `completada`, `no_asistio`. Franja fija de **45 min**, inicios cada 45 min, desde el día siguiente. Nunca rechazar pago en UI. Anticipo único 10–20 Bs sobre consulta de 30 Bs, sin devolución; saldo en el consultorio.
+- **Decision:** **cinco estados**: `por_pagar`, `confirmada`, `completada`, `cancelada`, `no_asistio` (se elimina `pago_en_revision`). **Reserva tipo butaca:** la `por_pagar` aparta la franja desde su creación durante 8 min; sin comprobante en ese plazo se cancela; con comprobante sigue apartada hasta que el dentista confirme. Ocupan franja: `por_pagar` vigente, `confirmada`, `completada`, `no_asistio`. Franja fija de **45 min**, inicios cada 45 min, desde el día siguiente. Nunca rechazar pago en UI. Anticipo único 10–30 Bs (antes 10–20; V-32, PROPUESTA) sobre consulta de 30 Bs, sin devolución; saldo en el consultorio.
 - **Reasoning:** respuestas del cliente; RF-17/18 y RNF-07.
 - **Consequences:** la restricción de exclusión actúa al **crear** la reserva; las reservas vencidas se cancelan dentro de la misma transacción antes de insertar y por un job cada minuto. Un paciente que pague tarde (pasados 8 min) pierde la reserva y lo resuelve por WhatsApp.
 
@@ -101,3 +101,5 @@
 | 2026-11-25 | ADR-012 aceptada | Propietario (instrucción directa en sesión de Claude Code) | Sesiones del dentista: Argon2id, cookie opaca, deny-by-default, 12 h máximo, contraseña de 12 caracteres |
 | 2026-11-27 | ADR-003: nota V-27 (PROPUESTA) | Desarrolladora (registrado por Claude Code) | Consulta con primer nombre + primer apellido + país + celular; CI como dato |
 | 2026-12-02 | ADR-009: nota T-16 | Desarrolladora (registrado por Claude Code) | Odontograma por caras y ficha en `clinical_version.chart` (jsonb); sin costos |
+| 2026-12-14 | Aviso a la doctora por bot de Telegram al reservar (V-33, PROPUESTA) | Pedido en sesión de Claude Code (registrado por Claude Code) | Puerto `BookingNotifier`; no bloquea la reserva; sin CI/celular/correo en el mensaje; token solo en `.env` |
+| 2026-12-14 | ADR-005: rango del anticipo 10–30 Bs (V-32, PROPUESTA) | Pedido en sesión de Claude Code (registrado por Claude Code) | Migración `1765600000000-WidenDepositRangeToThirty`; con 30 Bs no queda saldo en el consultorio; falta confirmación del cliente |

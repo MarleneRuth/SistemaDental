@@ -1,6 +1,6 @@
 # HANDOFF — continuidad
 
-**as_of_sha:** `8ce8aa8` (rama `feat/reservas-agenda-historia-clinica`, igual en el fork y en PR #1 al 2026-11-30; cambios sin versionar) · **Fecha:** 2026-12-02 18:40 (America/La_Paz) · **Procedencia:** Claude Code, repositorio local y `git ls-remote` de `origin`/`upstream`; validaciones completas ejecutadas localmente (ver `STATUS.md`); estado del PR y CI NO VERIFICADO (`gh` no instalado).
+**as_of_sha:** `51a4d97` (rama `feat/reservas-agenda-historia-clinica`; cambios sin versionar del 2026-12-14) · **Fecha:** 2026-12-14 (America/La_Paz); antes 2026-12-02 18:40 sobre `8ce8aa8` · **Procedencia:** Claude Code, repositorio local y `git ls-remote` de `origin`/`upstream`; validaciones completas ejecutadas localmente (ver `STATUS.md`); estado del PR y CI NO VERIFICADO (`gh` no instalado).
 
 ## Resumen de continuidad (≤25 líneas)
 
@@ -27,6 +27,16 @@
 1. Paleta medida del logo (solo modo claro), logo en la cabecera, ícono y animaciones en `/reservar`.
 2. T-16: contratos (`odontogram.ts`, pruebas), migración con prueba, DTO/servicio, pantalla nueva (`ClinicalHistoryPanel.tsx`, `clinical/Odontogram.tsx`, `clinical.module.css`) y E2E reescrita; docs (§6.5 de validación, ODONTOGRAMA-T16, DATA-MODEL, ADR-009, plan, MODULE).
 3. Cuando llegue la lista Sí/No: completar `ANAMNESIS_QUESTIONS` en `packages/contracts/src/odontogram.ts` con claves estables (no cambiar claves ya usadas) y agregar pruebas.
+
+## Sesión 2026-12-14
+
+1. Portada con tarjeta tipo boleto (solo anticipo) e ícono de WhatsApp; ver `STATUS.md`.
+2. Anticipo 10–30 Bs (V-32, PROPUESTA): contratos, servicio, migración `1765600000000`, pruebas de integración y E2E ajustadas; docs (VALIDACION §6.6, DECISIONS, DATA-MODEL, MASTER, ROADMAP, PLAN, PLAN-IMPLEMENTACION).
+3. Rediseño del portal público con la referencia Lúmina (fotos de stock rotuladas, fuente Inter); E2E 97 + 1 omitida.
+3b. Aviso por Telegram al reservar (V-33, PROPUESTA): `apps/api/src/notifications/`; token y chat solo en el `.env` local (ignorado por Git). El token se pegó en el chat de la sesión: conviene regenerarlo con @BotFather antes de producción.
+4. Pendiente: confirmar V-32 con el cliente; decidir el texto del saldo cuando el anticipo = consulta; `pnpm build` del web; reemplazar las fotos de stock por fotos propias del consultorio cuando existan.
+5. STAGE/COMMIT/PUSH: pendientes de autorización. DEPLOY: no autorizado.
+6. Cuidado: `pnpm build` con `pnpm dev` corriendo pisa `.next` y la portada da 500; reiniciar `pnpm dev`.
 
 ## Notas de entorno
 

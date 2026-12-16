@@ -1,0 +1,783 @@
+/*
+ * Portada del portal (secciones de `features/portal/HomeSections.tsx`). Usa los tokens --pt-*
+ * que define `.root` en portal.module.css (paleta del logo). Composición inspirada en la
+ * referencia visual `docs/referencia/lumina-dental`: arcos, etiquetas en mayúsculas, números
+ * de sección y fotos con esquinas redondeadas.
+ * Puntos de corte: celular < 600 px · tableta 600–1023 px · escritorio ≥ 1024 px.
+ */
+
+.section {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px var(--pt-gutter);
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-top: 88px;
+    padding-bottom: 88px;
+  }
+}
+
+.cover {
+  object-fit: cover;
+}
+
+/* ---------- Botones ---------- */
+.buttonOutline,
+.buttonPine,
+.buttonMint,
+.buttonAccent,
+.buttonOnDark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.buttonOutline:hover,
+.buttonPine:hover,
+.buttonMint:hover,
+.buttonAccent:hover,
+.buttonOnDark:hover {
+  transform: translateY(-1px);
+}
+
+.buttonOutline {
+  border-color: var(--pt-pine);
+  color: var(--pt-pine) !important;
+}
+
+.buttonOutline:hover {
+  background: var(--pt-mint-soft);
+}
+
+.buttonPine {
+  background: var(--pt-pine);
+  border-color: var(--pt-pine);
+  color: var(--pt-on-pine) !important;
+}
+
+.buttonPine:hover {
+  background: var(--pt-pine-2);
+  border-color: var(--pt-pine-2);
+}
+
+.buttonAccent {
+  background: var(--pt-accent);
+  border-color: var(--pt-accent);
+  color: #fff !important;
+}
+
+.buttonAccent:hover {
+  background: var(--pt-accent-hover);
+  border-color: var(--pt-accent-hover);
+}
+
+.buttonMint {
+  background: var(--pt-mint);
+  border-color: var(--pt-mint);
+  color: var(--pt-pine) !important;
+}
+
+.buttonMint:hover {
+  background: #fff;
+  border-color: #fff;
+}
+
+.buttonOnDark {
+  border-color: rgb(255 255 255 / 55%);
+  color: var(--pt-on-pine) !important;
+}
+
+.buttonOnDark:hover {
+  background: rgb(255 255 255 / 10%);
+  border-color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buttonOutline,
+  .buttonPine,
+  .buttonMint,
+  .buttonAccent,
+  .buttonOnDark {
+    transition: none;
+  }
+
+  .buttonOutline:hover,
+  .buttonPine:hover,
+  .buttonMint:hover,
+  .buttonAccent:hover,
+  .buttonOnDark:hover {
+    transform: none;
+  }
+}
+
+/* ---------- Etiquetas y títulos de sección ---------- */
+.eyebrow,
+.sectionLabel,
+.sectionLabelOnDark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: var(--pt-accent);
+}
+
+/* Como en el logo: una línea turquesa antes de la etiqueta. */
+.eyebrow::before,
+.sectionLabel::before,
+.sectionLabelOnDark::before {
+  content: '';
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentcolor;
+}
+
+.sectionLabelOnDark {
+  color: var(--pt-on-pine-soft);
+}
+
+.sectionHead {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+@media (min-width: 1024px) {
+  .sectionHead {
+    grid-template-columns: 1fr minmax(0, 380px);
+    align-items: end;
+    gap: 48px;
+    margin-bottom: 48px;
+  }
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--pt-display);
+  font-size: clamp(1.75rem, 4.6vw, 2.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--pt-pine);
+  max-width: 20ch;
+}
+
+.sectionTitle em {
+  font-style: italic;
+  color: var(--pt-accent);
+}
+
+.sectionIntro {
+  margin: 0;
+  color: var(--pt-muted);
+  max-width: 46ch;
+}
+
+.notice {
+  background: var(--pt-error-bg);
+  color: var(--pt-error);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+/* Rótulo de foto de stock. */
+.photoTag {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(5 61 90 / 72%);
+  color: #fff;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  font-weight: 600;
+}
+
+/* ---------- Portada ---------- */
+.hero {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px var(--pt-gutter) 48px;
+  display: grid;
+  gap: 40px;
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 56px;
+    padding-top: 64px;
+    padding-bottom: 80px;
+  }
+}
+
+.heroTitle {
+  margin: 0 0 18px;
+  font-family: var(--pt-display);
+  font-size: clamp(2.2rem, 6.4vw, 3.7rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--pt-pine);
+  max-width: 15ch;
+}
+
+.heroTitle em {
+  font-style: italic;
+  color: var(--pt-accent);
+}
+
+.heroLead {
+  margin: 0 0 28px;
+  max-width: 46ch;
+  color: var(--pt-body);
+  font-size: 1.06rem;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* La foto es una ventana en arco; el boleto del anticipo se apoya sobre su base. */
+.heroWindow {
+  position: relative;
+  padding-bottom: 0;
+}
+
+.heroPhoto {
+  position: relative;
+  margin: 0;
+  height: 300px;
+  border-radius: 999px 999px 28px 28px;
+  overflow: hidden;
+  background: var(--pt-mint);
+}
+
+@media (min-width: 600px) {
+  .heroPhoto {
+    height: 420px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .heroPhoto {
+    height: 520px;
+    margin: 0 0 0 auto;
+  }
+}
+
+.heroPhoto .photoTag {
+  left: 50%;
+  bottom: auto;
+  top: 18px;
+  transform: translateX(-50%);
+}
+
+.heroTicket {
+  position: relative;
+  margin-top: -56px;
+  padding: 0 8px;
+}
+
+@media (min-width: 1024px) {
+  .heroTicket {
+    position: absolute;
+    left: -48px;
+    right: 24px;
+    bottom: -40px;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* ---------- Cinta de confianza ---------- */
+.trust {
+  background: var(--pt-paper);
+  border-top: 1px solid var(--pt-line);
+  border-bottom: 1px solid var(--pt-line);
+}
+
+.trustList {
+  list-style: none;
+  margin: 0 auto;
+  padding: 24px var(--pt-gutter);
+  max-width: 1200px;
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 600px) {
+  .trustList {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .trustList {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+}
+
+.trustList li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.trustIcon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--pt-mint-soft);
+  color: var(--pt-accent);
+}
+
+.trustTitle {
+  margin: 2px 0 0;
+  font-weight: 700;
+  color: var(--pt-pine);
+}
+
+.trustText {
+  margin: 2px 0 0;
+  font-size: 0.92rem;
+  color: var(--pt-muted);
+}
+
+/* ---------- Tratamientos ---------- */
+.treatmentsGrid {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 1024px) {
+  .treatmentsGrid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px;
+    align-items: start;
+  }
+}
+
+.featured {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 380px;
+  justify-content: flex-end;
+  padding: 28px 24px;
+  border-radius: 28px 28px 28px 120px;
+  background: var(--pt-pine);
+  color: var(--pt-on-pine);
+}
+
+@media (min-width: 1024px) {
+  .featured {
+    position: sticky;
+    top: 24px;
+    min-height: 480px;
+    padding: 40px 36px;
+  }
+}
+
+/* Foto bajo un velo azul marino: el texto siempre se lee sobre fondo oscuro. */
+.featuredPhoto {
+  z-index: -1;
+  object-fit: cover;
+  opacity: 0.35;
+}
+
+.featured::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(5 61 90 / 20%) 0%, rgb(5 61 90 / 92%) 62%);
+}
+
+.featuredKicker {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: var(--pt-on-pine-soft);
+}
+
+.featuredTitle {
+  margin: 0;
+  font-family: var(--pt-display);
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  line-height: 1.1;
+}
+
+.featuredText {
+  margin: 0 0 8px;
+  max-width: 40ch;
+  color: rgb(255 255 255 / 86%);
+}
+
+.moreList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--pt-line);
+}
+
+.moreRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--pt-line);
+}
+
+.moreNumber {
+  flex-shrink: 0;
+  width: 2.2em;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--pt-accent);
+}
+
+.moreBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.moreName {
+  margin: 0;
+  font-family: var(--pt-display);
+  font-size: 1.2rem;
+  color: var(--pt-pine);
+}
+
+.moreText {
+  margin: 2px 0 0;
+  font-size: 0.94rem;
+  color: var(--pt-muted);
+}
+
+.roundLink {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pt-pine);
+  color: var(--pt-pine) !important;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.roundLink:hover,
+.moreRow:hover .roundLink {
+  background: var(--pt-pine);
+  color: var(--pt-on-pine) !important;
+}
+
+.roundLink:hover {
+  transform: translateX(2px);
+}
+
+/* ---------- Cómo reservar ---------- */
+.band {
+  background: var(--pt-mint-soft);
+  border-top: 1px solid var(--pt-line);
+  border-bottom: 1px solid var(--pt-line);
+}
+
+.steps {
+  list-style: none;
+  margin: 0 0 32px;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 600px) {
+  .steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .steps {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+}
+
+.step {
+  position: relative;
+  padding: 22px 20px;
+  border-radius: 20px;
+  background: var(--pt-paper);
+  border: 1px solid var(--pt-line);
+}
+
+.step p {
+  margin: 0;
+  font-size: 0.94rem;
+  color: var(--pt-body);
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--pt-pine);
+  color: var(--pt-on-pine);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.step:last-child .stepNumber {
+  background: var(--pt-accent);
+}
+
+.stepTitle {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: var(--pt-pine);
+}
+
+/* ---------- Cómo atendemos ---------- */
+.experience {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px var(--pt-gutter);
+  display: grid;
+  gap: 36px;
+}
+
+@media (min-width: 1024px) {
+  .experience {
+    grid-template-columns: 1fr minmax(0, 420px);
+    align-items: center;
+    gap: 72px;
+    padding-top: 88px;
+    padding-bottom: 88px;
+  }
+}
+
+.experienceCopy .sectionTitle {
+  margin-bottom: 28px;
+}
+
+.principles {
+  margin: 0;
+  display: grid;
+  gap: 22px;
+}
+
+@media (min-width: 600px) {
+  .principles {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px 32px;
+  }
+}
+
+.principles dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--pt-pine);
+}
+
+.principles dt svg {
+  flex-shrink: 0;
+  padding: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pt-mint);
+  color: var(--pt-accent);
+}
+
+.principles dd {
+  margin: 6px 0 0 30px;
+  color: var(--pt-body);
+  font-size: 0.95rem;
+}
+
+.experiencePhoto {
+  position: relative;
+  margin: 0;
+  height: 280px;
+  border-radius: 28px 28px 999px 999px;
+  overflow: hidden;
+  background: var(--pt-mint);
+}
+
+@media (min-width: 600px) {
+  .experiencePhoto {
+    height: 420px;
+  }
+}
+
+.experiencePhoto .photoTag {
+  left: 50%;
+  bottom: auto;
+  top: 16px;
+  transform: translateX(-50%);
+}
+
+/* ---------- Contacto ---------- */
+.contactWrap {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--pt-gutter) 64px;
+  --pt-focus: var(--pt-focus-on-dark);
+}
+
+.contactCard {
+  display: grid;
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--pt-pine);
+  color: var(--pt-on-pine);
+}
+
+@media (min-width: 1024px) {
+  .contactCard {
+    grid-template-columns: 1fr minmax(0, 380px);
+  }
+}
+
+.contactCopy {
+  padding: 36px 24px;
+}
+
+@media (min-width: 600px) {
+  .contactCopy {
+    padding: 48px 44px;
+  }
+}
+
+.contactTitle {
+  margin: 0 0 28px;
+  font-family: var(--pt-display);
+  font-size: clamp(1.75rem, 4.4vw, 2.5rem);
+  line-height: 1.12;
+  max-width: 18ch;
+}
+
+.contactList {
+  margin: 0 0 32px;
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 600px) {
+  .contactList {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+}
+
+.contactList dt {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: var(--pt-on-pine-soft);
+}
+
+.contactList dd {
+  margin: 6px 0 0;
+  color: rgb(255 255 255 / 90%);
+}
+
+.contactList a {
+  color: var(--pt-on-pine-soft) !important;
+  font-weight: 600;
+}
+
+.contactPhoto {
+  position: relative;
+  margin: 0;
+  min-height: 240px;
+}
+
+@media (min-width: 1024px) {
+  .contactPhoto {
+    min-height: 100%;
+  }
+}
+
+/* ---------- Entrada suave al cargar ---------- */
+@keyframes homeEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.heroCopy {
+  animation: homeEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.heroWindow {
+  animation: homeEnter 0.6s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCopy,
+  .heroWindow,
+  .roundLink {
+    animation: none;
+    transition: none;
+  }
+
+  .roundLink:hover {
+    transform: none;
+  }
+}

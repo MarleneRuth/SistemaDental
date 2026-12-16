@@ -8,7 +8,7 @@
 - Actores: **un dentista** (único usuario autenticado interno) y **paciente sin cuenta**, identificado con nombre y celular sin código de verificación (V-01).
 - Inicios de consulta cada **45 minutos** (V-05); cada consulta dura **30 a 45 min** y el sistema reserva una franja fija de **45 min** (V-20). Intervalos de atención configurables por fecha.
 - Sin citas el mismo día: la fecha más cercana es el **día siguiente** (V-05).
-- Precio de consulta **30 Bs**; anticipo **único** para todas las consultas, configurable entre **10 y 20 Bs**, pagado por **QR** que el dentista entrega y actualiza (V-06). Saldo en clínica: PROPUESTA.
+- Precio de consulta **30 Bs**; anticipo **único** para todas las consultas, configurable entre **10 y 30 Bs** (antes 10–20; V-32, PROPUESTA), pagado por **QR** que el dentista entrega y actualiza (V-06). Saldo en clínica: PROPUESTA.
 - El paciente entrega **número de comprobante**; el dentista lo compara con su cuenta y confirma manualmente (V-07).
 - **Reserva tipo butaca de cine (V-21):** al reservar, el horario queda apartado para ese paciente durante **8 minutos** como máximo para pagar y entregar el comprobante; nadie más puede reservarlo. Sin comprobante a los 8 min, la reserva se cancela y el horario se libera. Con comprobante, el horario sigue apartado hasta que el dentista confirme (V-17). Cambia la regla del Word, que solo bloqueaba al confirmar.
 - **Cinco estados** (V-08, V-22): `por_pagar` → `confirmada` → `completada` o `no_asistio`; `por_pagar` y `confirmada` pueden pasar a `cancelada`. Se elimina `pago_en_revision`. Saldo (30 Bs menos el anticipo) se paga en el consultorio el día de la consulta (V-23).
@@ -36,7 +36,7 @@
 | RF-12 | Chat web | CU-04 | Sin regla ⇒ respuesta de fallback y WhatsApp |
 | RF-13 | Autenticación | CU-05 | 5 fallos ⇒ 15 min, inactividad 30 min |
 | RF-14 | Horarios | CU-06 | CRUD intervalos por fecha, respetar confirmadas |
-| RF-15 | Tratamientos / configuración | CU-07 | Alta/edición/activar/desactivar; anticipo único global 10–20 Bs; QR vigente |
+| RF-15 | Tratamientos / configuración | CU-07 | Alta/edición/activar/desactivar; anticipo único global 10–30 Bs (V-32); QR vigente |
 | RF-16 | Agenda | CU-08 | Día/semana + filtros y detalle |
 | RF-17 | Confirmación del pago | CU-09 | `por_pagar` con comprobante → `confirmada`; bloqueo transaccional + autor/fecha |
 | RF-18 | Confirmación del pago | CU-09 | Nunca dos confirmadas solapadas, sin botón rechazar |
@@ -173,10 +173,27 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 | V-30 | Costos y «a cuenta» en el plan de tratamiento | Fuera: el plan solo lista pieza, hallazgo y tratamiento. | ACEPTADA (desarrolladora) | Consistente con V-23 |
 | V-31 | Anamnesis con preguntas Sí/No, motivo de consulta, antecedentes familiares (Padre, Madre, Otros), signos vitales (P/A, pulso, T°) y estado bucal (cepillo, técnica, cepillado mañana/tarde/noche, estado general) | Sí, según el diseño. La **lista de preguntas Sí/No la enviará el consultorio**. | ACEPTADA; preguntas PENDIENTES | `ANAMNESIS_QUESTIONS` vacío hasta recibir la lista |
 
+### 6.6 Rango del anticipo (2026-12-14)
+
+**Procedencia:** pedido directo en sesión de Claude Code (2026-12-14): «change the anticipo from 10 to 30». Claude Code no vio confirmación del cliente: se registra como PROPUESTA.
+
+| # | Punto | Respuesta | Estado | Impacto |
+|---|---|---|---|---|
+| V-32 | ¿Anticipo de 30 Bs? (V-06 fijaba 10–20 Bs) | El rango pasa a 10–30 Bs; sigue sin poder superar el precio de la consulta. Con 30 Bs el anticipo cubre toda la consulta y no queda saldo en el consultorio (V-23). | PROPUESTA | `DEPOSIT_MAX_CENTS = 3000`; migración `1765600000000-WidenDepositRangeToThirty`; mensaje «entre 10 y 30 Bs» |
+
+### 6.7 Aviso de reservas por Telegram (2026-12-14)
+
+**Procedencia:** pedido directo en sesión de Claude Code (2026-12-14): bot de Telegram que avise cuando un paciente reserva. Claude Code no vio confirmación del cliente: se registra como PROPUESTA.
+
+| # | Punto | Respuesta | Estado | Impacto |
+|---|---|---|---|---|
+| V-33 | ¿Avisar a la doctora cuando un paciente reserva en línea? | Mensaje de un bot de Telegram a un chat configurado, tras confirmar la reserva `por_pagar` y sin esperarlo: si Telegram falla, la reserva sigue. Lleva nombre del paciente, tratamiento, fecha y anticipo; **no** CI, celular ni correo. Solo aviso a la doctora: no escribe al paciente ni reemplaza WhatsApp. | PROPUESTA | `notifications/booking-notifier.ts`; variables `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (secretos, solo en `.env`) y `TELEGRAM_NOTIFICATIONS`; sin cambios de base de datos. El nombre del paciente pasa por servidores de Telegram: confirmar con el cliente. |
+
 ## 7. Preguntas que siguen abiertas
 
 1. Lista de preguntas Sí/No de la anamnesis (V-31) y si Padre/Madre/Otros son texto libre (hoy) o preguntas.
 1b. Del odontograma (`ODONTOGRAMA-T16.md` §9): código K («Pulpo pulpar», ¿pólipo?), Z1–Z4 como subtipos de Z, dentición mixta, definición de CPO-D (hoy no se calcula) y colores. Mientras tanto: una cara admite un solo código y una pieza puede tener varios códigos distintos.
+1c. Confirmar con el cliente el anticipo de 30 Bs (V-32) y qué decir del saldo cuando el anticipo cubre toda la consulta (hoy `/reserva/[id]` y Configuración dicen que el saldo se paga en el consultorio).
 2. Confirmar con el cliente que el sistema reserva siempre 45 min por consulta, aunque algunas duren 30 (V-20).
 3. Confirmar que, si el paciente paga pero no entrega el comprobante en 8 min, la reserva se cae y lo resuelve por WhatsApp con el dentista (V-21, riesgo 2).
 4. Propuestas aún sin confirmar: revisión de fichas migradas por el dentista (V-11b).

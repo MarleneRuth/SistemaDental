@@ -33,7 +33,7 @@ const PHONE_MESSAGE =
 const ADDRESS_MESSAGE = `La dirección admite hasta ${CLINIC_ADDRESS_MAX_LENGTH} caracteres.`;
 
 /**
- * DTO: solo revisa el FORMATO. Los rangos de negocio (anticipo de 10 a 20 Bs, anticipo
+ * DTO: solo revisa el FORMATO. Los rangos de negocio (anticipo de 10 a 30 Bs, anticipo
  * no mayor que la consulta) los revisa el servicio y la base.
  */
 export class UpdateClinicSettingsDto implements UpdateClinicSettingsRequest {

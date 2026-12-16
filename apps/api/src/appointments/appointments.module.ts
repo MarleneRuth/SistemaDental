@@ -7,6 +7,7 @@ import { AdminAppointmentsController } from './agenda.controller';
 import { AgendaService } from './agenda.service';
 import { PublicAppointmentsController } from './appointments.controller';
 import { Mailer, UnconfiguredMailer } from '../mail/mailer';
+import { BookingNotifier, TelegramBookingNotifier } from '../notifications/booking-notifier';
 import { AppointmentActionsService } from './appointment-actions.service';
 import { AppointmentHoldsService } from './appointment-holds.service';
 import { AppointmentsService } from './appointments.service';
@@ -25,6 +26,7 @@ import { PublicLookupService } from './public-lookup.service';
     EmailOutboxService,
     EmailOutboxJob,
     { provide: Mailer, useClass: UnconfiguredMailer },
+    { provide: BookingNotifier, useClass: TelegramBookingNotifier },
   ],
 })
 export class AppointmentsModule {}

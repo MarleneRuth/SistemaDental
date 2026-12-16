@@ -22,6 +22,7 @@ import {
 } from '@sistema-dental/contracts';
 import { DataSource, EntityManager, QueryFailedError } from 'typeorm';
 import { AuditService, RequestContext } from '../audit/audit.service';
+import { BookingNotifier } from '../notifications/booking-notifier';
 import {
   PATIENT_CI_CONSTRAINT,
   PatientsService,
@@ -77,6 +78,7 @@ export class AppointmentsService {
     private readonly patients: PatientsService,
     private readonly holds: AppointmentHoldsService,
     private readonly lookups: PublicLookupService,
+    private readonly notifier: BookingNotifier,
   ) {}
 
   async createPublicBooking(
@@ -97,7 +99,18 @@ export class AppointmentsService {
         if (outcome === 'not_found') {
           throw new BadRequestException(RETURNING_NOT_FOUND);
         }
-        return outcome;
+        const { patientName, ...booking } = outcome;
+        // Aviso a la doctora DESPUÉS de confirmar y sin esperarlo: si falla, la reserva sigue.
+        void this.notifier
+          .notifyNewBooking({
+            appointmentId: booking.id,
+            patientName,
+            treatmentName: booking.treatmentName,
+            startsAt: booking.startsAt,
+            depositCents: booking.depositCents,
+          })
+          .catch(() => undefined);
+        return booking;
       } catch (error) {
         // CI repetido: error genérico, sin revelar que ese CI existe.
         if (isUniqueViolation(error) && violatedConstraint(error) === PATIENT_CI_CONSTRAINT) {
@@ -118,7 +131,7 @@ export class AppointmentsService {
     manager: EntityManager,
     dto: CreatePublicBookingDto,
     ctx: RequestContext,
-  ): Promise<PublicBooking | 'blocked' | 'not_found'> {
+  ): Promise<(PublicBooking & { patientName: string }) | 'blocked' | 'not_found'> {
     // «Ya estoy registrado» comparte el límite de intentos de «Mis consultas» (RF-09): mismo
     // origen, mismo candado y mismo bloqueo.
     const returning = dto.patient.kind === 'returning';
@@ -226,6 +239,7 @@ export class AppointmentsService {
       depositCents,
       paymentQrRef: settings?.payment_qr_ref ?? null,
       whatsappPhone: settings?.whatsapp_phone ?? null,
+      patientName: patient.fullName,
     };
   }
 

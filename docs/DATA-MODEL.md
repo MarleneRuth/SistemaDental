@@ -34,7 +34,7 @@ Los campos `?` son opcionales; `PK`/`FK`/`UNIQUE` indican restricciones propuest
 ### `clinic_settings` — configuración única de la clínica (RF-07/15, V-06)
 
 - `id uuid PK` (una sola fila); `consultation_price_cents bigint NOT NULL` (30 Bs = `3000`); `deposit_cents bigint NOT NULL`; `currency char(3) NOT NULL DEFAULT 'BOB'`; `payment_qr_ref varchar?` (referencia a la imagen del QR vigente, nunca la imagen en Git); `whatsapp_phone varchar(16)?` (formato E.164 `+<código><número>`); `address varchar(200)?` (dirección que ve el paciente en el chat; migración `AddClinicAddress1765300000000`; el valor real lo carga el dentista, nunca en Git); `updated_at timestamptz`; `updated_by uuid FK dentist_user?`.
-- `CHECK deposit_cents BETWEEN 1000 AND 2000` (10–20 Bs) y `deposit_cents <= consultation_price_cents`. Cada cambio de anticipo o QR se audita. El saldo se paga en el consultorio el día de la consulta (V-23), sin cobro en sistema.
+- `CHECK deposit_cents BETWEEN 1000 AND 3000` (10–30 Bs; antes 10–20, migración `1765600000000`, V-32) y `deposit_cents <= consultation_price_cents`. Cada cambio de anticipo o QR se audita. El saldo se paga en el consultorio el día de la consulta (V-23), sin cobro en sistema.
 
 ### `availability_interval` — horario por fecha (RF-02/14)
 
@@ -140,7 +140,7 @@ erDiagram
 ## Seeds propuestas
 
 - Siete tratamientos: limpieza, blanqueamiento, exodoncia, prótesis fija, prótesis removible, obturación, cirugía de terceros molares. Sin anticipo por tratamiento.
-- `clinic_settings`: consulta 30 Bs; anticipo único **sin valor hasta que el dentista lo fije** (rango 10–20 Bs); QR cargado por el dentista, nunca versionado.
+- `clinic_settings`: consulta 30 Bs; anticipo único **sin valor hasta que el dentista lo fije** (rango 10–30 Bs, V-32); QR cargado por el dentista, nunca versionado.
 - Plantilla básica de historia clínica. Catálogo de piezas FDI, índice CPO-D y estados sólo tras validación.
 - Primer dentista mediante CLI segura, con contraseña inicial temporal y cambio obligatorio. No subir usuario/secretos reales a Git.
 

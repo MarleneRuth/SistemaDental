@@ -14,4 +14,4 @@ export const CLINIC_TIME_ZONE = 'America/La_Paz';
 
 /** Rango permitido del anticipo único, en centavos de Bs (V-06). */
 export const DEPOSIT_MIN_CENTS = 1000;
-export const DEPOSIT_MAX_CENTS = 2000;
+export const DEPOSIT_MAX_CENTS = 3000;

@@ -13,7 +13,7 @@ import { AuditService, RequestContext } from '../audit/audit.service';
 import type { UpdateClinicSettingsDto } from './clinic-settings.dto';
 import { ClinicSettingsRow } from './clinic-settings.entity';
 
-const DEPOSIT_RANGE = 'El anticipo debe estar entre 10 y 20 Bs.';
+const DEPOSIT_RANGE = 'El anticipo debe estar entre 10 y 30 Bs.';
 const DEPOSIT_VS_PRICE = 'El anticipo no puede ser mayor que el precio de la consulta.';
 const WHATSAPP_INVALID = 'El WhatsApp no es válido para el país elegido.';
 

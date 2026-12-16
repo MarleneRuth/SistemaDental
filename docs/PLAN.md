@@ -12,7 +12,7 @@ Construir un sistema web para un único dentista que centralice pacientes, agend
 
 | Área | Alcance MVP | RF | CU |
 |---|---|---|---|
-| Catálogo y configuración | Siete tratamientos iniciales; activar, desactivar, editar. Consulta 30 Bs; anticipo único 10–20 Bs y QR vigente configurados por el dentista; copia del anticipo al reservar | 01, 15 | 01, 07 |
+| Catálogo y configuración | Siete tratamientos iniciales; activar, desactivar, editar. Consulta 30 Bs; anticipo único 10–30 Bs (V-32) y QR vigente configurados por el dentista; copia del anticipo al reservar | 01, 15 | 01, 07 |
 | Horarios/disponibilidad | Intervalos por fecha, inicios cada 45 min, franja fija de 45 min, desde el día siguiente, protección contra solapes desde la reserva | 02, 14 | 01, 06, 10 |
 | Agendamiento público | ¿Ya registrado? → datos existentes o registro con fecha de nacimiento (menor ⇒ celular de padre/madre); email obligatorio; máximo 3 pendientes; estado inicial `por_pagar` | 03–06 | 01 |
 | Pago externo | Mostrar QR, registrar referencia única; dentista confirma, no rechaza | 07, 17, 18 | 02, 09 |

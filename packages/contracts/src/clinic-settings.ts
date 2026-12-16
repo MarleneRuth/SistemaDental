@@ -12,7 +12,7 @@ export const CLINIC_ADDRESS_MAX_LENGTH = 200;
 export interface ClinicSettings {
   /** Precio de la consulta, en centavos de Bs (30 Bs = 3000). */
   consultationPriceCents: number;
-  /** Anticipo único para todas las consultas, en centavos de Bs (entre 1000 y 2000). */
+  /** Anticipo único para todas las consultas, en centavos de Bs (entre 1000 y 3000). */
   depositCents: number;
   currency: typeof CURRENCY;
   /** Referencia al QR vigente de pago. */

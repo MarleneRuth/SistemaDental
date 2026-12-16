@@ -1,5 +1,6 @@
 import { todayInClinicTimeZone, type PublicBooking } from '@sistema-dental/contracts';
 import { startTestApp, TEST_WEB_ORIGIN, type TestApp } from './helpers';
+import { BookingNotifier } from '../../src/notifications/booking-notifier';
 import { insertPatient } from './patient-fixtures';
 
 /** Reserva pública (T-06) con PostgreSQL real, incluida la concurrencia. Datos inventados. */
@@ -157,6 +158,66 @@ describe('reserva pública (T-06, PostgreSQL real)', () => {
       .set('Cookie', cookie)
       .send({ depositCents: 1000 })
       .expect(200);
+  });
+
+  it('con anticipo de 30 Bs (V-32) la reserva y su paso de pago piden 30 Bs', async () => {
+    const admin = (depositCents: number) =>
+      ctx
+        .http()
+        .patch('/api/v1/admin/clinic-settings')
+        .set('Origin', TEST_WEB_ORIGIN)
+        .set('Cookie', cookie)
+        .send({ depositCents })
+        .expect(200);
+    await admin(3000);
+    try {
+      const res = await book(at(addDays(3), '11:00'), newPatient()).expect(201);
+      expect((res.body as PublicBooking).depositCents).toBe(3000);
+      const [row] = await ctx.db.query('SELECT deposit_cents FROM appointment WHERE id = $1', [
+        res.body.id,
+      ]);
+      expect(row.deposit_cents).toBe('3000');
+      const detail = await ctx.http().get(`/api/v1/appointments/${res.body.id}`).expect(200);
+      expect(detail.body.payment).toMatchObject({ depositCents: 3000 });
+    } finally {
+      await admin(1000);
+    }
+  });
+
+  it('avisa a la doctora (V-33) solo cuando la reserva se crea, y un fallo del aviso no la deshace', async () => {
+    const day = addDays(12);
+    await interval(day, '08:00', '10:00');
+    const notifier = ctx.app.get(BookingNotifier);
+    const spy = jest.spyOn(notifier, 'notifyNewBooking').mockResolvedValue(undefined);
+    try {
+      const patient = newPatient();
+      const res = await book(at(day, '08:00'), patient).expect(201);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith({
+        appointmentId: res.body.id,
+        patientName: expect.stringContaining(patient.firstSurname),
+        treatmentName: (res.body as PublicBooking).treatmentName,
+        startsAt: at(day, '08:00'),
+        depositCents: 1000,
+      });
+      // Ni CI, ni celular, ni correo en el aviso.
+      expect(JSON.stringify(spy.mock.calls[0])).not.toMatch(/@ejemplo|7100|4000/);
+      // La respuesta pública no gana campos nuevos.
+      expect(res.body).not.toHaveProperty('patientName');
+
+      spy.mockClear();
+      await book(at(day, '08:00'), newPatient()).expect(409); // franja ocupada
+      expect(spy).not.toHaveBeenCalled();
+
+      spy.mockRejectedValueOnce(new Error('Telegram caído'));
+      const ok = await book(at(day, '08:45'), newPatient()).expect(201);
+      const [row] = await ctx.db.query('SELECT status FROM appointment WHERE id = $1', [
+        ok.body.id,
+      ]);
+      expect(row.status).toBe('por_pagar');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   describe('franja', () => {
