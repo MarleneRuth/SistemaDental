@@ -7,6 +7,7 @@ import {
   todayInClinicTimeZone,
   type AvailableSlot,
   type BookingPatientRequest,
+  type BookingPrefill,
   type PhoneDialCode,
   type PublicTreatment,
 } from '@sistema-dental/contracts';
@@ -25,24 +26,54 @@ type Registered = 'si' | 'no' | null;
 const messagesOf = (error: unknown): string[] =>
   error instanceof ApiError ? error.messages : ['Ocurrió un error inesperado.'];
 
+/** Mensajes cuando lo que se eligió en el chat (V-34) ya no se puede usar. */
+export const PREFILL_TREATMENT_GONE =
+  'El tratamiento que elegiste en el chat ya no está disponible. Elige otro.';
+export const PREFILL_SLOT_GONE = 'El horario que elegiste en el chat ya no está libre. Elige otro.';
+
 /**
  * Reserva paso a paso: servicio → ¿ya te atendiste? → tus datos → fecha y hora; el pago sigue en
  * /reserva/[id].
  * Un solo formulario: los pasos se ocultan (no se desmontan), así lo escrito no se pierde al ir
  * y volver. La reserva (`POST /appointments`) se hace al confirmar el horario; ahí se aparta la
  * franja 8 minutos. La API valida todo; esta pantalla solo ayuda.
+ *
+ * `prefill` (enlace del asistente del chat, V-34) solo es una sugerencia: el tratamiento se usa si
+ * sigue activo y el horario si sigue en la lista de horarios libres al llegar a ese paso. Los datos
+ * del paciente, el pago y el comprobante siguen igual.
  */
-export function BookingWizard({ treatments }: { treatments: PublicTreatment[] }) {
+export function BookingWizard({
+  treatments,
+  prefill,
+}: {
+  treatments: PublicTreatment[];
+  prefill?: BookingPrefill;
+}) {
   const id = useId();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const [step, setStep] = useState<BookingStep>('servicio');
-  const [treatmentId, setTreatmentId] = useState('');
+  const prefilledTreatment = prefill?.treatmentId
+    ? treatments.find((t) => t.id === prefill.treatmentId)
+    : undefined;
+  const prefilledStart = prefilledTreatment ? (prefill?.startsAt ?? '') : '';
+  const [step, setStep] = useState<BookingStep>(prefilledTreatment ? 'registro' : 'servicio');
+  const [treatmentId, setTreatmentId] = useState(prefilledTreatment?.id ?? '');
   const [registered, setRegistered] = useState<Registered>(null);
   const [birthDate, setBirthDate] = useState('');
-  const [day, setDay] = useState('');
+  const [day, setDay] = useState(() =>
+    prefilledStart ? todayInClinicTimeZone(new Date(prefilledStart)) : '',
+  );
   const [slots, setSlots] = useState<AvailableSlot[] | null>(null);
-  const [startsAt, setStartsAt] = useState('');
+  const [startsAt, setStartsAt] = useState(prefilledStart);
+  /** true mientras el horario sugerido por el chat no se haya comprobado contra la lista libre. */
+  const checkingPrefilledSlot = useRef(prefilledStart !== '');
+  const [notice, setNotice] = useState(() =>
+    prefill?.treatmentId && !prefilledTreatment
+      ? PREFILL_TREATMENT_GONE
+      : prefilledTreatment
+        ? `Elegiste «${prefilledTreatment.name}» en el chat. Puedes cambiarlo con «Atrás».`
+        : '',
+  );
   const [refreshKey, setRefreshKey] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
@@ -68,6 +99,14 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
     try {
       const res = await bookingApi.slots(value);
       setSlots(res.slots);
+      if (checkingPrefilledSlot.current) {
+        checkingPrefilledSlot.current = false;
+        setNotice(
+          res.slots.some((s) => s.startsAt === prefilledStart)
+            ? 'Este es el horario que elegiste en el chat. Revísalo y confirma.'
+            : PREFILL_SLOT_GONE,
+        );
+      }
       // Si la hora elegida ya no está, se suelta.
       setStartsAt((current) => (res.slots.some((s) => s.startsAt === current) ? current : ''));
     } catch (error) {
@@ -77,6 +116,9 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
 
   function go(next: BookingStep) {
     setErrors([]);
+    if (next === 'servicio' || next === 'horario') {
+      setNotice('');
+    }
     setStep(next);
   }
 
@@ -168,6 +210,12 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
     </h2>
   );
 
+  const noticeBox = notice ? (
+    <p className={styles.notice} role="status">
+      {notice}
+    </p>
+  ) : null;
+
   const errorBox =
     errors.length > 0 ? (
       <div className={styles.errorBox} role="alert">
@@ -186,6 +234,7 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
       <form ref={formRef} onSubmit={confirm} noValidate>
         <section className={styles.stepCard} hidden={step !== 'servicio'}>
           {title('servicio', '¿Qué necesitas?')}
+          {step === 'servicio' ? noticeBox : null}
           {step === 'servicio' ? errorBox : null}
           <ul className={styles.serviceGrid}>
             {treatments.map((t) => (
@@ -209,6 +258,7 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
 
         <section className={styles.stepCard} hidden={step !== 'registro'}>
           {title('registro', '¿Ya te atendiste con nosotros?')}
+          {step === 'registro' ? noticeBox : null}
           <div className={styles.choiceRow}>
             {(['si', 'no'] as const).map((value) => (
               <button
@@ -324,6 +374,7 @@ export function BookingWizard({ treatments }: { treatments: PublicTreatment[] })
 
         <section className={styles.stepCard} hidden={step !== 'horario'}>
           {title('horario', 'Elige fecha y hora')}
+          {step === 'horario' ? noticeBox : null}
           {step === 'horario' ? errorBox : null}
           {treatment ? (
             <p className={styles.hint}>{treatment.name} · consulta de 45 minutos · desde mañana</p>

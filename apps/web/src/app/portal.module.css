@@ -1158,6 +1158,59 @@
   color: var(--pt-muted);
 }
 
+/* Asistente con IA del chat (V-34, prototipo apagado por defecto) */
+.chatAiNotice {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--pt-ink);
+  background: var(--pt-mint-soft);
+  border-bottom: 1px solid var(--pt-line);
+}
+
+.chatCards {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.chatCard {
+  padding: 10px 12px;
+  border: 1px solid var(--pt-line);
+  border-radius: 12px;
+  background: #fff;
+  white-space: normal;
+}
+
+.chatCard h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.chatCard p {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+}
+
+.chatCardSub {
+  font-weight: 600;
+  color: var(--pt-pine);
+}
+
+.chatTyping {
+  font-style: italic;
+  color: var(--pt-muted);
+}
+
+.quick button:disabled,
+.chatForm button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* ---------- Pago por QR (T-07) ---------- */
 .qrBox {
   margin-top: 20px;

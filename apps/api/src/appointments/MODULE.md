@@ -95,3 +95,9 @@ Citas. Por ahora solo la reserva pública; la agenda del dentista (T-10) y los c
 - Auditoría `appointment_completed` con el costo, sin copiar el diagnóstico.
 - `AdminAppointment` ahora trae `diagnosis` y `costCents`; la ficha del paciente ya los mostraba.
 - Pruebas: `test/integration/complete-appointment.int-spec.ts`, `e2e/reschedule.e2e.ts` (bloque «cerrar consulta»).
+
+## Reserva preseleccionada desde el chat (V-34, PROPUESTA)
+
+- `/reservar?tratamiento=<uuid>&inicio=<instante ISO UTC>` (parámetros `BOOKING_PREFILL_*`, `bookingPrefillHref` y `parseBookingPrefill` en contracts) abre el asistente de reserva con el tratamiento y, si viene, el horario ya elegidos. Parámetros inválidos se ignoran; sin tratamiento válido se ignora también el horario.
+- La web **vuelve a validar**: si el tratamiento ya no está activo, muestra el aviso y vuelve a «¿Qué necesitas?»; si la franja ya no está libre al llegar a «Elige fecha y hora», lo avisa y deja elegir otra.
+- La reserva no cambia: datos del paciente, reserva de 8 min, pago por QR y comprobante siguen igual y `POST /api/v1/appointments` valida todo como siempre. Pruebas en `apps/web/e2e/assistant.e2e.ts`.

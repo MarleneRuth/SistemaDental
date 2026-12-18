@@ -44,6 +44,25 @@ export default defineConfig({
       },
     },
     {
+      // Misma base, con el asistente con IA encendido y el proveedor guionado: sin red ni costo.
+      // Solo `assistant.e2e.ts` le envía el chat; el resto de las pruebas usa la API de arriba.
+      command: 'node ../api/dist/main.js',
+      url: `${E2E.assistantApiUrl}/api/v1/assistant`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: {
+        NODE_ENV: 'test',
+        PORT: String(E2E.assistantApiPort),
+        DATABASE_URL: E2E.databaseUrl,
+        WEB_ORIGINS: E2E.webUrl,
+        COOKIE_SECURE: 'false',
+        ASSISTANT_ENABLED: 'true',
+        ASSISTANT_LLM_PROVIDER: 'scripted',
+        ASSISTANT_RATE_PER_MINUTE: '120',
+        ASSISTANT_RATE_PER_DAY: '5000',
+      },
+    },
+    {
       command: `pnpm exec next dev --port ${E2E.webPort}`,
       url: E2E.webUrl,
       reuseExistingServer: false,

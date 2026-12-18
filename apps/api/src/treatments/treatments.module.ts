@@ -5,5 +5,6 @@ import { TreatmentsService } from './treatments.service';
 @Module({
   controllers: [PublicTreatmentsController, AdminTreatmentsController],
   providers: [TreatmentsService],
+  exports: [TreatmentsService],
 })
 export class TreatmentsModule {}

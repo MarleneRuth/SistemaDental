@@ -15,7 +15,7 @@ No hay POST ni DELETE: la fila la crea la migración.
 
 ## Reglas
 
-- Importes en **centavos enteros** (30 Bs = 3000). El anticipo va entre 1000 y 2000 (10 a 20 Bs) y no puede ser mayor que el precio → 400.
+- Importes en **centavos enteros** (30 Bs = 3000). El anticipo va entre 1000 y 3000 (10 a 30 Bs, V-32 PROPUESTA) y no puede ser mayor que el precio → 400.
 - Fila inicial: precio 30 Bs y anticipo **10 Bs** (el mínimo permitido). El dentista lo ajusta.
 - `paymentQrRef` es una referencia (enlace o nombre de archivo): **la imagen del QR no se guarda en Git ni en la base**.
 - `whatsappPhone`: solo dígitos, `+` opcional al inicio, 7 a 15 dígitos. Texto vacío → `null`.
@@ -26,3 +26,7 @@ No hay POST ni DELETE: la fila la crea la migración.
 
 - Integración: `apps/api/test/integration/clinic.int-spec.ts`.
 - E2E: `apps/web/e2e/clinic-settings.e2e.ts`.
+
+## Uso por el asistente con IA (V-34, PROPUESTA)
+
+- `ClinicModule` exporta `ClinicService`; con `ASSISTANT_ENABLED=true` el módulo `assistant` lee de aquí la dirección, el precio, el anticipo y el WhatsApp (herramienta `datos_consultorio`, solo lectura) y arma con ellos el chat por reglas del servidor. Ver `apps/api/src/assistant/MODULE.md`.

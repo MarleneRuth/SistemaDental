@@ -1,4 +1,8 @@
-import type { PublicClinicInfo, PublicTreatment } from '@sistema-dental/contracts';
+import {
+  parseBookingPrefill,
+  type PublicClinicInfo,
+  type PublicTreatment,
+} from '@sistema-dental/contracts';
 import { BookingWizard } from '@/features/booking/BookingWizard';
 import { ChatWidget } from '@/features/chat/ChatWidget';
 import { buildChatContext } from '@/features/chat/context';
@@ -12,8 +16,18 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = { title: 'Reservar cita · Renovando Sonrisas' };
 
-/** Reserva pública (T-06) paso a paso: servicio, paciente, datos, fecha y hora, y pago. */
-export default async function BookPage() {
+type SearchParams = Record<string, string | string[] | undefined>;
+
+/**
+ * Reserva pública (T-06) paso a paso: servicio, paciente, datos, fecha y hora, y pago.
+ * `?tratamiento=&inicio=` (enlace del asistente del chat, V-34) preselecciona ambos; el asistente
+ * vuelve a comprobarlos y la API valida todo al reservar.
+ */
+export default async function BookPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const query = await searchParams;
+  const prefill = parseBookingPrefill({
+    get: (name) => (typeof query[name] === 'string' ? (query[name] as string) : null),
+  });
   const [treatments, clinic] = await Promise.all([
     fetchPublic<PublicTreatment[]>('/treatments'),
     fetchPublic<PublicClinicInfo>('/clinic'),
@@ -35,7 +49,7 @@ export default async function BookPage() {
             No pudimos cargar los tratamientos en este momento. Intente más tarde.
           </p>
         ) : (
-          <BookingWizard treatments={treatments} />
+          <BookingWizard treatments={treatments} prefill={prefill} />
         )}
       </main>
       <PortalFooter />

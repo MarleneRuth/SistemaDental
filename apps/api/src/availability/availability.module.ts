@@ -13,5 +13,6 @@ import { AvailabilityService } from './availability.service';
     AdminAvailabilitySlotsController,
   ],
   providers: [AvailabilityService],
+  exports: [AvailabilityService],
 })
 export class AvailabilityModule {}

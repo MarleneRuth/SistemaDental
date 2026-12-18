@@ -4,11 +4,15 @@
  */
 const apiPort = 3101;
 const webPort = 3100;
+/** Segunda API, con el asistente con IA encendido y el proveedor guionado (V-34). */
+const assistantApiPort = 3102;
 
 export const E2E = {
   apiPort,
   webPort,
+  assistantApiPort,
   apiUrl: `http://localhost:${apiPort}`,
+  assistantApiUrl: `http://localhost:${assistantApiPort}`,
   webUrl: `http://localhost:${webPort}`,
   databaseUrl:
     process.env.E2E_DATABASE_URL ??

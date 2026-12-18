@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConditionalModule, ConfigModule } from '@nestjs/config';
 import { AppointmentsModule } from './appointments/appointments.module';
+import { AssistantModule } from './assistant/assistant.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { AvailabilityModule } from './availability/availability.module';
@@ -10,6 +11,15 @@ import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { PatientsModule } from './patients/patients.module';
 import { TreatmentsModule } from './treatments/treatments.module';
+
+/** Mismo criterio que la validación del entorno: solo `true` lo enciende. */
+export function isAssistantEnabled(env: NodeJS.ProcessEnv): boolean {
+  return (
+    String(env.ASSISTANT_ENABLED ?? '')
+      .trim()
+      .toLowerCase() === 'true'
+  );
+}
 
 @Module({
   imports: [
@@ -27,6 +37,8 @@ import { TreatmentsModule } from './treatments/treatments.module';
     AvailabilityModule,
     ClinicModule,
     PatientsModule,
+    // Asistente con IA del chat (V-34, PROPUESTA): solo con ASSISTANT_ENABLED=true.
+    ConditionalModule.registerWhen(AssistantModule, isAssistantEnabled, { debug: false }),
   ],
 })
 export class AppModule {}

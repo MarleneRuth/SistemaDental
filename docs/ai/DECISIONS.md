@@ -86,6 +86,13 @@
 - **Reasoning:** deny-by-default evita olvidar proteger un endpoint; guardar solo el hash del secreto impide reutilizar sesiones si se filtra la tabla.
 - **Consequences:** nuevas variables opcionales `COOKIE_SECURE` y `AUDIT_IP_SALT` (obligatoria en producción). Los valores 12 h y 12 caracteres deben confirmarse.
 
+## ADR-013 — Asistente con IA en el chat del portal
+- **Status:** PROPUESTA (2026-12-16; V-34). Implementado como prototipo apagado por defecto; falta aprobación del cliente.
+- **Context:** el chat por reglas (RF-10) solo reconoce palabras clave. Se pidió un asistente que entienda preguntas libres y ayude a reservar, sin tocar datos de pacientes ni la lógica de reserva.
+- **Decision:** (1) módulo `assistant` registrado solo con `ASSISTANT_ENABLED=true` (`ConditionalModule`); apagado, sus rutas dan 404 y no se pide clave. (2) Proveedor detrás de la interfaz `LlmProvider`: Anthropic (`@anthropic-ai/sdk` 1.21.0 exacto, modelo `claude-haiku-5-5`, esfuerzo bajo) y uno guionado para pruebas y desarrollo sin red. (3) El modelo solo tiene herramientas de lectura: tratamientos activos, datos del consultorio, días y horarios libres, y dos que piden tarjetas; las tarjetas y enlaces los arma y valida el servidor (solo `/reservar` o `https://wa.me`); el texto del modelo se muestra como texto plano. (4) Reglas antes del modelo para urgencias y diagnóstico/medicamentos; redacción de correos, teléfonos y CI antes de enviar. (5) Límites: por IP 10/min y 100/día, 500 caracteres por mensaje, 20 turnos por conversación, 20 s por turno, 4 rondas y 3 llamadas por ronda, 2048 tokens de salida y 300 000 tokens al día; ante falla, demora o presupuesto agotado responde el chat por reglas. (6) Conversaciones, límites y presupuesto en memoria del proceso.
+- **Reasoning:** sin migraciones y reversible con una variable; el modelo no puede escribir nada ni inventar enlaces porque no tiene herramientas para eso y el servidor filtra todo. Un limitador propio, pequeño y probado evita sumar `@nestjs/throttler` para dos rutas con límites por minuto y por día.
+- **Consequences:** el texto del paciente sale a un proveedor externo; los límites y el presupuesto se reinician al reiniciar el proceso y no se comparten entre instancias; detrás de un proxy hace falta `TRUST_PROXY` para que el límite sea por IP real. Nuevas variables `ASSISTANT_*` (la clave, solo en `.env`).
+
 ## Registro de cambios
 
 | Fecha | Estado | Autor | Resumen |
@@ -103,3 +110,4 @@
 | 2026-12-02 | ADR-009: nota T-16 | Desarrolladora (registrado por Claude Code) | Odontograma por caras y ficha en `clinical_version.chart` (jsonb); sin costos |
 | 2026-12-14 | Aviso a la doctora por bot de Telegram al reservar (V-33, PROPUESTA) | Pedido en sesión de Claude Code (registrado por Claude Code) | Puerto `BookingNotifier`; no bloquea la reserva; sin CI/celular/correo en el mensaje; token solo en `.env` |
 | 2026-12-14 | ADR-005: rango del anticipo 10–30 Bs (V-32, PROPUESTA) | Pedido en sesión de Claude Code (registrado por Claude Code) | Migración `1765600000000-WidenDepositRangeToThirty`; con 30 Bs no queda saldo en el consultorio; falta confirmación del cliente |
+| 2026-12-16 | ADR-013 asistente con IA en el chat (V-34, PROPUESTA) | Pedido en sesión de Claude Code, plan aprobado por la propietaria (registrado por Claude Code) | Apagado por defecto; herramientas de solo lectura; tarjetas del servidor; reglas antes del modelo; redacción; límites y presupuesto en memoria |

@@ -28,3 +28,7 @@ No hay rutas públicas: el paciente verá franjas libres mediante T-03.
 - `GET /api/v1/availability/slots?date=AAAA-MM-DD` (público): franjas libres de 45 min dentro de cada intervalo; la última cabe completa. Hoy y el pasado devuelven lista vacía. Ocupan franja las citas `confirmada`, `completada`, `no_asistio` y las `por_pagar` con reserva vigente; una reserva vencida o cancelada libera su franja.
 - Una `por_pagar` vencida pero con comprobante enviado sigue ocupando la franja (T-07, ya implementado).
 - `GET /api/v1/availability/days?from=AAAA-MM-DD&to=AAAA-MM-DD` (público, `AvailableDaysResponse`): días con al menos una franja libre, ambos extremos inclusive, para el selector de días de `/reservar`. Usa la misma regla que `slots` (consulta compartida `FREE_SLOTS_FROM` / `FREE_SLOT_WHERE`), así un día ofrecido siempre tiene horas. Nunca incluye hoy ni el pasado (el rango se recorta a mañana). Fechas inválidas, `from > to` o más de 62 días (`AVAILABLE_DAYS_MAX_RANGE_DAYS`) → 400.
+
+## Uso por el asistente con IA (V-34, PROPUESTA)
+
+- `AvailabilityModule` exporta `AvailabilityService` para el módulo `assistant` (solo con `ASSISTANT_ENABLED=true`): las herramientas `consultar_dias` (máx. 31 días) y `consultar_horarios` usan las mismas consultas que `days` y `slots`, y `mostrar_horario` confirma que la franja siga libre antes de armar la tarjeta. Solo lectura: el asistente no reserva. Ver `apps/api/src/assistant/MODULE.md`.

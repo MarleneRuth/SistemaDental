@@ -1,8 +1,8 @@
 # STATUS — Estado vigente
 
-**Fecha de captura:** 2026-12-16 16:23 (America/La_Paz, -04:00) para Git; contenido del estado del 2026-12-14 y secciones anteriores del 2026-12-02 18:40.
-**Procedencia:** Claude Code en el repositorio local `/home/ruth/Documents/Dental_Clinic/SistemaDental` (Linux): `git status`, `git log`, `git branch -vv`, `git ls-remote` de `origin` y `upstream` (incluidas las referencias `refs/pull/*`) el 2026-12-16, lectura de código; validaciones según se indica abajo (no se volvieron a ejecutar el 2026-12-16). `gh` no está instalado: estado del PR, CI y protección de `main` **NO VERIFICADO**. Forgejo: NO VERIFICADO.
-**as_of_sha (HEAD local):** `309f653` en `feat/portal-anticipo-avisos-telegram`, sin cambios sin versionar (salvo esta actualización de STATUS/HANDOFF).
+**Fecha de captura:** 2026-12-16 17:47 (America/La_Paz, -04:00); Git observado a las 16:23 del mismo día; estado del 2026-12-14 y secciones anteriores del 2026-12-02 18:40.
+**Procedencia:** Claude Code en el repositorio local `/home/ruth/Documents/Dental_Clinic/SistemaDental` (Linux, Node 24.22.1, pnpm 12.18.0): `git status`, `git log`, `git branch -vv`, `git ls-remote` de `origin` y `upstream` el 2026-12-16, lectura de código y validaciones ejecutadas en esta sesión (ver «Asistente con IA»). `gh` no está instalado: estado del PR, CI y protección de `main` **NO VERIFICADO**. Forgejo: NO VERIFICADO.
+**as_of_sha (HEAD local):** `0137d20` en `feat/asistente-ia-prototipo` (rama local nueva, creada desde `0137d20` de `feat/portal-anticipo-avisos-telegram`, sin remoto) **+ cambios sin versionar del asistente con IA (V-34)**. Nada en el índice (stage), sin commit ni push.
 
 ## Git observado (2026-12-16)
 
@@ -19,6 +19,15 @@
 - PR #1 (`51a4d97`) ya está en `upstream/main` como `8cd6eeb` (squash). `feat/portal-anticipo-avisos-telegram` parte de `51a4d97`, no de `upstream/main`: antes de abrir un PR conviene rebasarla sobre `upstream/main` (puede haber conflictos con los commits F7). Sin PR abierto para `309f653` (observado en `refs/pull/*`).
 
 ## Estado
+
+- **Asistente con IA en el chat (V-34, PROPUESTA; sin versionar, rama `feat/asistente-ia-prototipo`, 2026-12-16):**
+  - Prototipo **apagado por defecto** (`ASSISTANT_ENABLED=false`): apagado, `/api/v1/assistant*` da 404, no pide clave y el chat sigue por reglas como hoy. Módulo `apps/api/src/assistant/` (ver su `MODULE.md`), ADR-013 y `VALIDACION-REQUISITOS.md` §6.8. RF-10 no se reescribió.
+  - Proveedor detrás de `LlmProvider`: Anthropic (`@anthropic-ai/sdk` **1.21.0** exacto, nueva dependencia de la API con 7 transitivas; modelo `claude-haiku-5-5`, esfuerzo bajo) y guionado (sin red, para desarrollo y E2E). 1.22.0 se descartó porque pnpm pedía una excepción a su edad mínima de publicación.
+  - Herramientas de solo lectura (tratamientos activos, datos del consultorio, días y horarios libres) y tarjetas armadas y validadas por el servidor; urgencias y diagnóstico/medicamentos por reglas antes del modelo; redacción de correos/teléfonos/CI; texto del modelo como texto plano; límites por IP, por conversación, por turno y presupuesto diario, todo en memoria; si falla el proveedor, responde el chat por reglas.
+  - Web: `ChatWidget` con aviso visible de IA, tarjetas con botones e indicador «Escribiendo…»; `/reservar?tratamiento=&inicio=` preselecciona y **vuelve a validar** (tratamiento inactivo o franja ocupada → aviso). Reglas del chat, `buildChatContext` y `whatsappLink` movidos a `packages/contracts/src/chat-rules.ts` (la web los reexporta). La reserva, el pago y el comprobante no cambian. Sin migraciones ni roles nuevos.
+  - **Validaciones ejecutadas (2026-12-16, con `pnpm dev` detenido):** `prettier --check .` PASS; `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test`: contracts 58/58, API 105/105 (11 suites), web 38/38; `pnpm test:integration` **319/319** (24 suites); `pnpm build` (contracts, API, web) PASS; `pnpm test:e2e` **115 pasadas + 1 omitida** (la omisión ya existía: `lookup.e2e.ts:78`), incluido `assistant.e2e.ts` 18/18 en 1280 px y 360 px. Las cifras de unitarias y E2E se tomaron tras el último cambio de código (guion del modo de prueba); integración y build se corrieron justo antes de ese cambio, que solo toca `scripted.provider.ts` y su prueba.
+  - **No ejecutado:** ninguna llamada real a Anthropic (sin clave, sin costo); prueba manual en navegador con `pnpm dev`; pruebas en Windows/macOS.
+  - Riesgos: detrás de un proxy, sin `TRUST_PROXY` el límite por IP lo comparten todos; límites y presupuesto se reinician con el proceso; los 3 commits F7 de `upstream/main` (CSP con nonce, prueba que fija 10 rutas públicas, migración con el mismo número `1765600000000`) pueden chocar al rebasar (las 2 rutas públicas nuevas del asistente, con el asistente encendido).
 
 - **En `309f653` (2026-12-14, versionado el 2026-12-16), sobre `51a4d97`:**
   - **Portada:** la tarjeta de precios en arco se reemplaza por una tarjeta tipo boleto con solo el anticipo (`DepositTicket.tsx`, monto desde `clinic_settings`) y su botón «Reservar cita»; ya no muestra el precio de la consulta ni la nota de 45 min. Botones de la portada: «Ver tratamientos» y «Escribir por WhatsApp» (con ícono, también en la cabecera). Diseño entregado como captura en la sesión.

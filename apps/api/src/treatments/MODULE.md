@@ -26,3 +26,7 @@
 - E2E: `apps/web/e2e/treatments.e2e.ts`.
 
 Guía para copiar este módulo: `docs/GUIA-MOLDE-MODULO.md`.
+
+## Uso por el asistente con IA (V-34, PROPUESTA)
+
+- `TreatmentsModule` exporta `TreatmentsService` para el módulo `assistant` (solo con `ASSISTANT_ENABLED=true`): herramientas `listar_tratamientos` y `mostrar_tratamientos`, únicamente con tratamientos **activos** y solo lectura. Ver `apps/api/src/assistant/MODULE.md`.
