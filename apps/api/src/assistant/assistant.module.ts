@@ -50,6 +50,7 @@ export const ASSISTANT_FIXED_LIMITS = {
           model,
           effort: config.get<'low' | 'medium' | 'high'>('ASSISTANT_LLM_EFFORT') ?? 'low',
           apiKey: config.get<string>('ASSISTANT_LLM_API_KEY')?.trim() || undefined,
+          workspaceId: config.get<string>('ASSISTANT_LLM_WORKSPACE_ID')?.trim() || undefined,
           timeoutMs: Number(config.get('ASSISTANT_TURN_TIMEOUT_MS') ?? 20_000),
         });
       },
@@ -94,5 +95,7 @@ export const ASSISTANT_FIXED_LIMITS = {
     },
     AssistantRateLimitGuard,
   ],
+  // El bot de WhatsApp (V-35) usa el mismo asistente.
+  exports: [AssistantService],
 })
 export class AssistantModule {}

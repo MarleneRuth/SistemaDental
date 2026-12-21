@@ -197,6 +197,14 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 |---|---|---|---|---|
 | V-34 | ¿El chat del portal puede responder con IA? | Opcional y **apagado por defecto** (`ASSISTANT_ENABLED=false`). Encendido: responde en español, de «tú», solo con datos que dan herramientas de **solo lectura** (tratamientos activos, datos del consultorio, días y horarios libres) y muestra tarjetas con botones que arma y valida el servidor; el botón abre `/reservar` con tratamiento y horario elegidos, y `/reservar` los vuelve a validar. No crea, cancela ni reprograma citas; no ve pacientes, «Mis consultas», pagos ni historia clínica; no diagnostica ni recomienda medicamentos (urgencias y esas preguntas se responden por reglas **antes** del modelo). Antes de enviar, el servidor reemplaza correos, teléfonos y CI probables. Aviso visible: respuestas con IA, pueden tener errores, las procesa un proveedor externo, no escribir datos personales ni médicos. Si el proveedor falla, tarda o se agota el presupuesto del día, responde el chat por reglas. | PROPUESTA | `apps/api/src/assistant/` (ver su `MODULE.md`), `ChatWidget`, prefill de `/reservar`; sin migraciones, sin roles nuevos y sin cambios en la lógica de reserva. El texto que escribe el paciente pasa por el proveedor de IA (Anthropic): confirmar con el cliente el aviso de privacidad, el proveedor, el costo y un tope de gasto. |
 
+### 6.9 Bot de WhatsApp con el asistente (2026-12-18)
+
+**Procedencia:** pedido directo de la propietaria en sesión de Claude Code (2026-12-18), con una guía de referencia de otro proyecto. Claude Code no vio confirmación del cliente: se registra como PROPUESTA. Excepción explícita a la regla «sin WhatsApp API» de `AGENTS.md`, pedida por la propietaria; queda apagado por defecto.
+
+| # | Punto | Respuesta | Estado | Impacto |
+|---|---|---|---|---|
+| V-35 | ¿El asistente puede atender por WhatsApp? | Fase 1, **apagada por defecto** (`WHATSAPP_ENABLED=false`, necesita el asistente encendido): webhook de la Cloud API de Meta con firma verificada; el mismo asistente de V-34 responde por WhatsApp y manda botones con enlace a `/reservar`. **No reserva** desde WhatsApp, no manda recordatorios ni escribe primero al paciente. | PROPUESTA | `apps/api/src/assistant/whatsapp/` (ver su `MODULE.md`); sin migraciones ni cambios en la reserva. Requiere cuenta de Meta, número del consultorio, servidor público con TLS y aceptar que los mensajes pasan por Meta y por el proveedor de IA. |
+
 ## 7. Preguntas que siguen abiertas
 
 1. Lista de preguntas Sí/No de la anamnesis (V-31) y si Padre/Madre/Otros son texto libre (hoy) o preguntas.
@@ -206,5 +214,6 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 3. Confirmar que, si el paciente paga pero no entrega el comprobante en 8 min, la reserva se cae y lo resuelve por WhatsApp con el dentista (V-21, riesgo 2).
 4. Propuestas aún sin confirmar: revisión de fichas migradas por el dentista (V-11b).
 5. Asistente con IA en el chat (V-34): ¿se activa?; aprobar el texto del aviso, el uso de un proveedor externo (Anthropic) con el texto del paciente, el tope diario de gasto y si RF-10 debe mencionarlo.
+6. Bot de WhatsApp (V-35): ¿se activa?; número del consultorio, quién administra la cuenta de Meta, costo y aviso de privacidad (Meta y proveedor de IA); fases siguientes (reservar desde WhatsApp, recordatorios con plantillas y consentimiento).
 
 Hasta responderlas, las decisiones correspondientes se marcan `PENDIENTE` o `PROPUESTA` y no se consolidan como contrato.

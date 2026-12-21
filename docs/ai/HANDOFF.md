@@ -1,6 +1,6 @@
 # HANDOFF — continuidad
 
-**as_of_sha:** `0137d20` + cambios sin versionar del asistente con IA (rama local `feat/asistente-ia-prototipo`, sin remoto) · **Fecha:** 2026-12-16 17:47 (America/La_Paz); antes 2026-12-16 16:23 sobre `309f653`, 2026-12-14 sobre `51a4d97` y 2026-12-02 18:40 sobre `8ce8aa8` · **Procedencia:** Claude Code, repositorio local y `git ls-remote` de `origin`/`upstream` el 2026-12-16; validaciones del asistente ejecutadas el 2026-12-16 (ver `STATUS.md`); estado del PR y CI NO VERIFICADO (`gh` no instalado).
+**as_of_sha:** `4ba447d` + cambios sin versionar del bot de WhatsApp (rama local `feat/whatsapp-bot`, sin remoto) · **Fecha:** 2026-12-18 18:21 (America/La_Paz); antes 2026-12-16 17:47 · **Procedencia:** Claude Code, repositorio local y `git ls-remote` el 2026-12-18; validaciones en `STATUS.md`; PR y CI NO VERIFICADO.
 
 ## Resumen de continuidad (≤25 líneas)
 
@@ -8,7 +8,8 @@
 - `upstream/main`: `eb742bf` = PR #1 fusionado con squash (`8cd6eeb`: T-01…T-18, V-26/V-27/V-28, pago en `/reserva/[id]`, paleta, T-16) + 3 commits F7 de seguridad. `origin/main` sigue en `8402a8f`.
 - **`309f653`** en `feat/portal-anticipo-avisos-telegram` (subida a `origin` el 2026-12-16): portal rediseñado, anticipo 10–30 Bs (V-32) y aviso por Telegram al reservar (V-33). Parte de `51a4d97`, no de `upstream/main`: rebasar antes de abrir PR. Sin PR abierto.
 - **Asistente con IA en el chat (V-34, PROPUESTA)** en `feat/asistente-ia-prototipo`, **sin versionar** (nada en stage): apagado por defecto, herramientas de solo lectura, tarjetas del servidor, prefill de `/reservar` revalidado. Ver `apps/api/src/assistant/MODULE.md`, ADR-013 y §6.8. Validaciones completas en verde (ver `STATUS.md`); sin llamadas reales al proveedor.
-- V-26/V-27/V-28/V-32/V-33/V-34 son **PROPUESTA** hasta que el propietario confirme (`VALIDACION-REQUISITOS.md`).
+- **Bot de WhatsApp (V-35, PROPUESTA)** en `feat/whatsapp-bot`, **sin versionar**: apagado por defecto, webhook firmado, mismo asistente, enlaces a `/reservar`. Ver `apps/api/src/assistant/whatsapp/MODULE.md`. `4ba447d` (asistente) sigue sin push (falló por credenciales; empujar desde la terminal de la propietaria).
+- V-26/V-27/V-28/V-32/V-33/V-34/V-35 son **PROPUESTA** hasta que el propietario confirme (`VALIDACION-REQUISITOS.md`).
 - Pendientes: lista Sí/No de la anamnesis (V-31), proveedor de correo, confirmar V-32/V-33, `pnpm build` del web e integración/E2E completas tras el aviso por Telegram, regenerar el token del bot antes de producción.
 - Commit y push de `309f653` y commit de `0137d20` (STATUS/HANDOFF): hechos con autorización; `0137d20` sin push. Pendientes de autorización separada: stage, commit y push del asistente; push de `0137d20`; rebase sobre `upstream/main`; PR; DEPLOY.
 - Para el cliente (V-34): activar o no, texto del aviso de privacidad, uso de Anthropic como proveedor externo, tope de gasto diario y si RF-10 debe mencionarlo.
@@ -67,4 +68,12 @@
 2. Contratos (`assistant.ts`, `chat-rules.ts`), módulo `assistant` de la API con pruebas unitarias e integración, `ChatWidget` y prefill de `/reservar` con E2E; `.env.example` con la clave vacía.
 3. Para probar en local: en `.env`, `ASSISTANT_ENABLED=true` y `ASSISTANT_LLM_PROVIDER=scripted`; `pnpm dev`; abrir el chat y preguntar por «horarios», «tratamientos» o «precio». Ojo: el aviso por Telegram (V-33) puede estar activo en el `.env` local y avisar con cada reserva de prueba.
 4. Siguiente: decisión del cliente sobre V-34; luego, con autorización, stage/commit y rebase sobre `upstream/main` (revisar la prueba de rutas públicas y la CSP de F7).
+
+## Sesión 2026-12-18 (bot de WhatsApp, V-35)
+
+1. Pinggy: no requiere instalación (túnel por `ssh`, OpenSSH 10.0). Rama `feat/whatsapp-bot` creada desde `4ba447d`.
+2. Fase 1 del bot (webhook, servicio, cliente de Meta, consola, pruebas, docs). Sin llamadas reales a Meta.
+3. Para probar: completar en `.env` los `WHATSAPP_*`, `PUBLIC_WEB_URL` y `WHATSAPP_ENABLED=true`; si la clave de Anthropic no es de un workspace, `ASSISTANT_LLM_WORKSPACE_ID`. Reiniciar la API, abrir el túnel y seguir los pasos de `whatsapp/MODULE.md`.
+4. Prueba real (2026-12-18 19:02–19:15, desde la terminal local): webhook verificado por Meta a través del túnel Pinggy; `whatsapp:cli subscribe` OK; un mensaje real llegó al bot. El modelo respondió 400 («API key is not scoped to a workspace»): falta `ASSISTANT_LLM_WORKSPACE_ID` en `.env` (o una clave creada dentro de un workspace); mientras tanto el bot responde por reglas. Servidores detenidos a pedido de la propietaria.
+5. Pendientes de autorización separada: stage/commit/push de V-35; push de `4ba447d`; rebase; PR; DEPLOY.
 

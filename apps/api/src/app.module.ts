@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConditionalModule, ConfigModule } from '@nestjs/config';
 import { AppointmentsModule } from './appointments/appointments.module';
 import { AssistantModule } from './assistant/assistant.module';
+import { WhatsappModule } from './assistant/whatsapp/whatsapp.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { AvailabilityModule } from './availability/availability.module';
@@ -16,6 +17,16 @@ import { TreatmentsModule } from './treatments/treatments.module';
 export function isAssistantEnabled(env: NodeJS.ProcessEnv): boolean {
   return (
     String(env.ASSISTANT_ENABLED ?? '')
+      .trim()
+      .toLowerCase() === 'true'
+  );
+}
+
+/** Bot de WhatsApp (V-35): necesita también el asistente encendido. */
+export function isWhatsappEnabled(env: NodeJS.ProcessEnv): boolean {
+  return (
+    isAssistantEnabled(env) &&
+    String(env.WHATSAPP_ENABLED ?? '')
       .trim()
       .toLowerCase() === 'true'
   );
@@ -39,6 +50,8 @@ export function isAssistantEnabled(env: NodeJS.ProcessEnv): boolean {
     PatientsModule,
     // Asistente con IA del chat (V-34, PROPUESTA): solo con ASSISTANT_ENABLED=true.
     ConditionalModule.registerWhen(AssistantModule, isAssistantEnabled, { debug: false }),
+    // Bot de WhatsApp (V-35, PROPUESTA): solo con WHATSAPP_ENABLED=true y el asistente encendido.
+    ConditionalModule.registerWhen(WhatsappModule, isWhatsappEnabled, { debug: false }),
   ],
 })
 export class AppModule {}

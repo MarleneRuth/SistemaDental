@@ -27,7 +27,10 @@ export interface TestApp {
   close: () => Promise<void>;
 }
 
-export async function startTestApp(extraControllers: Type<unknown>[] = []): Promise<TestApp> {
+export async function startTestApp(
+  extraControllers: Type<unknown>[] = [],
+  options: { rawBody?: boolean } = {},
+): Promise<TestApp> {
   await resetTestDatabase();
   const db = createTestDataSource();
   await db.initialize();
@@ -40,10 +43,13 @@ export async function startTestApp(extraControllers: Type<unknown>[] = []): Prom
     imports: [AppModule],
     controllers: extraControllers,
   }).compile();
-  const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>(), {
-    allowedOrigins: [TEST_WEB_ORIGIN],
-    trustProxy: false,
-  });
+  const app = configureApp(
+    moduleRef.createNestApplication<NestExpressApplication>({ rawBody: options.rawBody ?? false }),
+    {
+      allowedOrigins: [TEST_WEB_ORIGIN],
+      trustProxy: false,
+    },
+  );
   await app.init();
 
   const http = () => request(app.getHttpServer());

@@ -93,6 +93,13 @@
 - **Reasoning:** sin migraciones y reversible con una variable; el modelo no puede escribir nada ni inventar enlaces porque no tiene herramientas para eso y el servidor filtra todo. Un limitador propio, pequeño y probado evita sumar `@nestjs/throttler` para dos rutas con límites por minuto y por día.
 - **Consequences:** el texto del paciente sale a un proveedor externo; los límites y el presupuesto se reinician al reiniciar el proceso y no se comparten entre instancias; detrás de un proxy hace falta `TRUST_PROXY` para que el límite sea por IP real. Nuevas variables `ASSISTANT_*` (la clave, solo en `.env`).
 
+## ADR-014 — Bot de WhatsApp (Cloud API de Meta) con el asistente
+- **Status:** PROPUESTA (2026-12-18; V-35). Prototipo apagado por defecto; falta aprobación del cliente.
+- **Context:** la propietaria pidió conectar el asistente de V-34 a un bot de WhatsApp. `AGENTS.md` prohíbe la WhatsApp API sin requisito aprobado: se implementa como propuesta, apagada, para mostrarla al cliente.
+- **Decision:** (1) módulo `whatsapp` registrado solo con `WHATSAPP_ENABLED=true` y el asistente encendido; encendido exige sus datos de Meta. (2) Webhook `GET/POST /api/v1/whatsapp/webhook`: verify token en la verificación y firma HMAC-SHA256 del cuerpo crudo en cada mensaje; única ruta exenta de la verificación de `Origin`. (3) Reutiliza `AssistantService` (reglas, redacción, herramientas de lectura, límites); una conversación por número, límite por número, sin duplicados, en memoria. (4) Respuestas por la Graph API (`fetch`, sin dependencias nuevas): texto y botones `cta_url` hacia `/reservar` con `PUBLIC_WEB_URL`. (5) Fase 1 no reserva ni escribe primero al paciente: sin migraciones. (6) Consola `whatsapp:cli` (apps, subscribe, send) para la configuración inicial.
+- **Reasoning:** reusar el asistente evita un segundo cerebro con otras reglas; dejar la reserva en la web evita tocar la lógica de reserva, el pago y los datos del paciente por un canal nuevo.
+- **Consequences:** los mensajes pasan por Meta y por el proveedor de IA; hace falta URL pública con TLS (túnel en desarrollo); el token temporal de Meta dura ~24 h. Reservar desde WhatsApp y recordatorios quedan para otra decisión.
+
 ## Registro de cambios
 
 | Fecha | Estado | Autor | Resumen |
@@ -111,3 +118,4 @@
 | 2026-12-14 | Aviso a la doctora por bot de Telegram al reservar (V-33, PROPUESTA) | Pedido en sesión de Claude Code (registrado por Claude Code) | Puerto `BookingNotifier`; no bloquea la reserva; sin CI/celular/correo en el mensaje; token solo en `.env` |
 | 2026-12-14 | ADR-005: rango del anticipo 10–30 Bs (V-32, PROPUESTA) | Pedido en sesión de Claude Code (registrado por Claude Code) | Migración `1765600000000-WidenDepositRangeToThirty`; con 30 Bs no queda saldo en el consultorio; falta confirmación del cliente |
 | 2026-12-16 | ADR-013 asistente con IA en el chat (V-34, PROPUESTA) | Pedido en sesión de Claude Code, plan aprobado por la propietaria (registrado por Claude Code) | Apagado por defecto; herramientas de solo lectura; tarjetas del servidor; reglas antes del modelo; redacción; límites y presupuesto en memoria |
+| 2026-12-18 | ADR-014 bot de WhatsApp (V-35, PROPUESTA) | Pedido de la propietaria en sesión de Claude Code (registrado por Claude Code) | Apagado por defecto; webhook firmado; mismo asistente; enlaces a /reservar; sin reservas ni recordatorios; sin migraciones |

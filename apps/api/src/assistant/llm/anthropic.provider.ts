@@ -16,6 +16,8 @@ export interface AnthropicProviderOptions {
   effort: 'low' | 'medium' | 'high';
   /** Sin clave, el SDK usa sus credenciales por defecto (solo desarrollo). */
   apiKey?: string;
+  /** Workspace de Anthropic, solo si la clave no pertenece a uno (cabecera `anthropic-workspace-id`). */
+  workspaceId?: string;
   /** Tiempo máximo por intento, en ms. */
   timeoutMs: number;
 }
@@ -50,6 +52,9 @@ export class AnthropicLlmProvider implements LlmProvider {
       client ??
       new Anthropic({
         ...(options.apiKey ? { apiKey: options.apiKey } : {}),
+        ...(options.workspaceId
+          ? { defaultHeaders: { 'anthropic-workspace-id': options.workspaceId } }
+          : {}),
         timeout: options.timeoutMs,
         maxRetries: 1,
       });

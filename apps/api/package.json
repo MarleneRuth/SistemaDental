@@ -15,7 +15,8 @@
     "migration:revert": "node --env-file-if-exists=../../.env ./node_modules/typeorm/cli.js -d dist/database/data-source.js migration:revert",
     "migration:show": "node --env-file-if-exists=../../.env ./node_modules/typeorm/cli.js -d dist/database/data-source.js migration:show",
     "migration:create": "node ./node_modules/typeorm/cli.js migration:create",
-    "dentist:create": "node --env-file-if-exists=../../.env dist/cli/create-dentist.js"
+    "dentist:create": "node --env-file-if-exists=../../.env dist/cli/create-dentist.js",
+    "whatsapp:cli": "node --env-file-if-exists=../../.env dist/cli/whatsapp.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.21.0",

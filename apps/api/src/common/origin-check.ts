@@ -3,6 +3,12 @@ import type { NextFunction, Request, Response } from 'express';
 import { getRequestId } from './request-id';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/**
+ * Webhooks de servidor a servidor (V-35): no llevan Origin ni cookies, así que el CSRF no aplica.
+ * Su autenticidad la da la firma HMAC que verifica el propio controlador (X-Hub-Signature-256).
+ * Si el bot está apagado, la ruta no existe y responde 404.
+ */
+const SIGNED_WEBHOOK_PATHS = new Set(['/api/v1/whatsapp/webhook']);
 
 function originOf(req: Request): string | undefined {
   const origin = req.header('origin');
@@ -28,7 +34,7 @@ function originOf(req: Request): string | undefined {
 export function originCheckMiddleware(allowedOrigins: readonly string[]) {
   const allowed = new Set(allowedOrigins);
   return (req: Request, res: Response, next: NextFunction): void => {
-    if (SAFE_METHODS.has(req.method)) {
+    if (SAFE_METHODS.has(req.method) || SIGNED_WEBHOOK_PATHS.has(req.path)) {
       next();
       return;
     }

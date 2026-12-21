@@ -1,8 +1,8 @@
 # STATUS — Estado vigente
 
-**Fecha de captura:** 2026-12-16 17:47 (America/La_Paz, -04:00); Git observado a las 16:23 del mismo día; estado del 2026-12-14 y secciones anteriores del 2026-12-02 18:40.
-**Procedencia:** Claude Code en el repositorio local `/home/ruth/Documents/Dental_Clinic/SistemaDental` (Linux, Node 24.22.1, pnpm 12.18.0): `git status`, `git log`, `git branch -vv`, `git ls-remote` de `origin` y `upstream` el 2026-12-16, lectura de código y validaciones ejecutadas en esta sesión (ver «Asistente con IA»). `gh` no está instalado: estado del PR, CI y protección de `main` **NO VERIFICADO**. Forgejo: NO VERIFICADO.
-**as_of_sha (HEAD local):** `0137d20` en `feat/asistente-ia-prototipo` (rama local nueva, creada desde `0137d20` de `feat/portal-anticipo-avisos-telegram`, sin remoto) **+ cambios sin versionar del asistente con IA (V-34)**. Nada en el índice (stage), sin commit ni push.
+**Fecha de captura:** 2026-12-18 18:21 (America/La_Paz, -04:00); Git de los remotos observado el 2026-12-18; estado anterior del 2026-12-16 y secciones previas.
+**Procedencia:** Claude Code en el repositorio local (Linux, Node 24.22.1, pnpm 12.18.0): `git status`, `git branch -vv`, `git ls-remote` de `origin` y `upstream` el 2026-12-18, lectura de código y validaciones de esta sesión (ver «Bot de WhatsApp»). `gh` no instalado: PR y CI **NO VERIFICADO**.
+**as_of_sha (HEAD local):** `4ba447d` en `feat/whatsapp-bot` (rama local nueva desde `4ba447d` de `feat/asistente-ia-prototipo`, sin remoto) **+ cambios sin versionar del bot de WhatsApp (V-35)**. Nada en stage. `4ba447d` (asistente, V-34) está commiteado pero **sin push**: el push falló por falta de credenciales de GitHub en esta terminal; `origin/feat/asistente-ia-prototipo` sigue en `0137d20`.
 
 ## Git observado (2026-12-16)
 
@@ -19,6 +19,14 @@
 - PR #1 (`51a4d97`) ya está en `upstream/main` como `8cd6eeb` (squash). `feat/portal-anticipo-avisos-telegram` parte de `51a4d97`, no de `upstream/main`: antes de abrir un PR conviene rebasarla sobre `upstream/main` (puede haber conflictos con los commits F7). Sin PR abierto para `309f653` (observado en `refs/pull/*`).
 
 ## Estado
+
+- **Bot de WhatsApp (V-35, PROPUESTA; sin versionar, rama `feat/whatsapp-bot`, 2026-12-18):**
+  - Fase 1, **apagada por defecto** (`WHATSAPP_ENABLED=false`; necesita `ASSISTANT_ENABLED=true`). Módulo `apps/api/src/assistant/whatsapp/` (ver su `MODULE.md`, con la configuración en Meta y Pinggy), ADR-014, `VALIDACION-REQUISITOS.md` §6.9. Pedido explícito de la propietaria, como excepción a «sin WhatsApp API» de `AGENTS.md`.
+  - Webhook `GET/POST /api/v1/whatsapp/webhook`: verify token y firma HMAC del cuerpo crudo (`main.ts` con `rawBody: true`); única ruta exenta de la verificación de `Origin`. Reutiliza `AssistantService`; una conversación y un límite por número; sin duplicados; respuestas por la Graph API con `fetch` (sin dependencias nuevas): texto y botones `cta_url` a `PUBLIC_WEB_URL/reservar?...`. No reserva, no manda recordatorios. Sin migraciones.
+  - Consola `whatsapp:cli apps|subscribe|send`. Nueva variable opcional `ASSISTANT_LLM_WORKSPACE_ID` (cabecera `anthropic-workspace-id`): soluciona el 400 «API key is not scoped to a workspace» visto el 2026-12-16 con la clave del `.env` local.
+  - Referencia leída (solo lectura): `~/Downloads/asistente-inteligente(1)/…/1-archivos-nuevos/apps/api/src/assistant/whatsapp/`; adaptada, nada copiado. `2-archivos-modificados/apps/api` es de otro proyecto (spa) y no se usó.
+  - **Validaciones ejecutadas (2026-12-18):** `prettier --check .` PASS; `pnpm lint` PASS (0 avisos); `pnpm typecheck` PASS; `pnpm test`: API 121/121 (12 suites), web 38/38; `pnpm test:integration` **328/328** (26 suites; nuevas `whatsapp.int-spec.ts` con servidor falso de Meta y `whatsapp-off.int-spec.ts`); build de la API PASS; `whatsapp:cli` sin token responde «Falta WHATSAPP_ACCESS_TOKEN».
+  - **No ejecutado:** ninguna llamada real a Meta ni a Anthropic (la propietaria aún no pudo verificar su número en Meta: error temporal de SMS); build del web y E2E (sin cambios en la web; `pnpm dev` corriendo); prueba con el túnel Pinggy.
 
 - **Asistente con IA en el chat (V-34, PROPUESTA; sin versionar, rama `feat/asistente-ia-prototipo`, 2026-12-16):**
   - Prototipo **apagado por defecto** (`ASSISTANT_ENABLED=false`): apagado, `/api/v1/assistant*` da 404, no pide clave y el chat sigue por reglas como hoy. Módulo `apps/api/src/assistant/` (ver su `MODULE.md`), ADR-013 y `VALIDACION-REQUISITOS.md` §6.8. RF-10 no se reescribió.

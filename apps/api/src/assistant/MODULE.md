@@ -7,7 +7,7 @@
 
 - Solo existe con `ASSISTANT_ENABLED=true` (`ConditionalModule` en `app.module.ts`). Apagado, `/api/v1/assistant*` da 404, no se pide clave y el chat de la web responde por reglas como siempre.
 - Proveedor (`ASSISTANT_LLM_PROVIDER`): `anthropic` (por defecto; en producción, el único permitido) o `scripted` (guionado, sin red ni costo; para desarrollo y E2E). El SDK de Anthropic (`@anthropic-ai/sdk` 1.21.0 exacto) se carga con `import()` solo si se usa.
-- Modelo por defecto `claude-haiku-5-5`, esfuerzo `low`, razonamiento adaptativo; la clave `ASSISTANT_LLM_API_KEY` es obligatoria solo en producción con el asistente encendido, y va solo en `.env`.
+- Modelo por defecto `claude-haiku-5-5`, esfuerzo `low`, razonamiento adaptativo; la clave `ASSISTANT_LLM_API_KEY` es obligatoria solo en producción con el asistente encendido, y va solo en `.env`. Si la clave no pertenece a un workspace de Anthropic, `ASSISTANT_LLM_WORKSPACE_ID` envía la cabecera `anthropic-workspace-id` (sin ella, Anthropic responde 400). El bot de WhatsApp (V-35) usa este mismo servicio: ver `whatsapp/MODULE.md`.
 
 ## Endpoints
 
