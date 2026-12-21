@@ -1,6 +1,6 @@
 'use client';
 
-import { formatCentsAsBs, type PatientRecord } from '@sistema-dental/contracts';
+import { formatCentsAsBs, type PatientOrigin, type PatientRecord } from '@sistema-dental/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -20,6 +20,12 @@ import { ClinicalHistoryPanel } from '@/features/patients/ClinicalHistoryPanel';
  * queda registrada en la auditoría (sin copiar el contenido). La historia clínica por versiones
  * vive en `ClinicalHistoryPanel` (T-15).
  */
+const PATIENT_ORIGIN_LABEL: Record<PatientOrigin, string> = {
+  web: 'Desde el portal',
+  whatsapp: 'Por WhatsApp',
+  dentist: 'Por la doctora',
+};
+
 export default function PatientRecordPage() {
   const { id } = useParams<{ id: string }>();
   const [record, setRecord] = useState<PatientRecord | null>(null);
@@ -96,9 +102,7 @@ export default function PatientRecordPage() {
               </div>
               <div>
                 <dt className="muted">Registrado</dt>
-                <dd style={{ margin: 0 }}>
-                  {record.patient.origin === 'web' ? 'Desde el portal' : 'Por la doctora'}
-                </dd>
+                <dd style={{ margin: 0 }}>{PATIENT_ORIGIN_LABEL[record.patient.origin]}</dd>
               </div>
             </dl>
           </section>

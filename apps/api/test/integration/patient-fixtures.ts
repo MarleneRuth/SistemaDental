@@ -19,7 +19,7 @@ export interface PatientFixture {
   isMinor?: boolean;
   guardianPhone?: string;
   ci?: string;
-  origin?: 'web' | 'dentist';
+  origin?: 'web' | 'dentist' | 'whatsapp';
 }
 
 /** Inserta un paciente con sus claves de nombre calculadas como lo hace la API. Devuelve su id. */

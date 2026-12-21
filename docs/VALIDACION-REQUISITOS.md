@@ -205,6 +205,14 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 |---|---|---|---|---|
 | V-35 | ¿El asistente puede atender por WhatsApp? | Fase 1, **apagada por defecto** (`WHATSAPP_ENABLED=false`, necesita el asistente encendido): webhook de la Cloud API de Meta con firma verificada; el mismo asistente de V-34 responde por WhatsApp y manda botones con enlace a `/reservar`. **No reserva** desde WhatsApp, no manda recordatorios ni escribe primero al paciente. | PROPUESTA | `apps/api/src/assistant/whatsapp/` (ver su `MODULE.md`); sin migraciones ni cambios en la reserva. Requiere cuenta de Meta, número del consultorio, servidor público con TLS y aceptar que los mensajes pasan por Meta y por el proveedor de IA. |
 
+### 6.10 Reservar desde WhatsApp (2026-12-21)
+
+**Procedencia:** pedido directo de la propietaria en sesión de Claude Code (2026-12-21: «make it able to do a booking like the website»; solo nombre completo y, si es menor, el celular del apoderado). Sin confirmación del cliente: PROPUESTA, apagada por defecto.
+
+| # | Punto | Respuesta | Estado | Impacto |
+|---|---|---|---|---|
+| V-36 | ¿Se puede reservar desde WhatsApp? | Sí, apagado por defecto (`WHATSAPP_BOOKING_ENABLED=false`). El **servidor** conduce el flujo paso a paso con listas y botones (tratamiento → nombres → apellidos → ¿menor? → celular del apoderado → día → hora → reserva de 8 min → QR → comprobante); el modelo de IA no reserva ni ve esos datos. Mismas reglas que la web. El paciente nuevo se crea con origen `whatsapp`, **sin CI, correo ni fecha de nacimiento** (la doctora los completa); el celular es el número de WhatsApp. | PROPUESTA | Cambia V-02 (fecha de nacimiento) y V-26 (CI de adultos) **solo para este canal**. Migración del origen. Los datos del paciente pasan por Meta. Ver `apps/api/src/assistant/whatsapp/MODULE.md`, ADR-015. |
+
 ## 7. Preguntas que siguen abiertas
 
 1. Lista de preguntas Sí/No de la anamnesis (V-31) y si Padre/Madre/Otros son texto libre (hoy) o preguntas.
@@ -215,5 +223,6 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 4. Propuestas aún sin confirmar: revisión de fichas migradas por el dentista (V-11b).
 5. Asistente con IA en el chat (V-34): ¿se activa?; aprobar el texto del aviso, el uso de un proveedor externo (Anthropic) con el texto del paciente, el tope diario de gasto y si RF-10 debe mencionarlo.
 6. Bot de WhatsApp (V-35): ¿se activa?; número del consultorio, quién administra la cuenta de Meta, costo y aviso de privacidad (Meta y proveedor de IA); fases siguientes (reservar desde WhatsApp, recordatorios con plantillas y consentimiento).
+7. Reservar desde WhatsApp (V-36): ¿se acepta reservar sin CI, correo ni fecha de nacimiento por este canal?; ¿quién completa esos datos y cuándo?; aviso de privacidad (nombre y celular pasan por Meta).
 
 Hasta responderlas, las decisiones correspondientes se marcan `PENDIENTE` o `PROPUESTA` y no se consolidan como contrato.

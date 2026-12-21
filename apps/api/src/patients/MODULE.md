@@ -39,3 +39,8 @@ Pacientes de la clínica. Los crea la doctora desde el panel (origen `dentist`);
 - El DTO valida la ficha completa con `clinicalChartError` (contratos): pieza FDI, código del índice, caras válidas sin repetir, mismo código no repetido en una pieza, una cara con un solo código, largos máximos y sin claves extra. Mensajes en español (400).
 - La comparación «sin cambios» usa `normalizeClinicalContent` (incluye la ficha ordenada); las versiones viejas (`{}`) se leen como ficha vacía.
 - La auditoría sigue sin copiar contenido clínico.
+
+## Pacientes desde WhatsApp (V-36, PROPUESTA)
+
+- `findOrCreateForWhatsapp(manager, input)`: nombres, apellidos, celular = número de WhatsApp, `isMinor` y, si es menor, el celular del apoderado. Busca con la regla de `patient-lookup.ts` (todos los nombres + primer apellido + celular propio o del apoderado) bajo el mismo candado por (apellido, celular) que la web: 1 coincidencia → se usa; varias → 409 `RETURNING_AMBIGUOUS`; ninguna → se crea con origen `whatsapp`, sin CI, correo ni fecha de nacimiento (la doctora los completa en el panel).
+- Origen `whatsapp` en la base desde la migración `1765700000000-AllowWhatsappOrigin`. En el panel se muestra «Por WhatsApp» / «Reserva por WhatsApp».

@@ -1,8 +1,8 @@
 # STATUS — Estado vigente
 
-**Fecha de captura:** 2026-12-18 18:21 (America/La_Paz, -04:00); Git de los remotos observado el 2026-12-18; estado anterior del 2026-12-16 y secciones previas.
-**Procedencia:** Claude Code en el repositorio local (Linux, Node 24.22.1, pnpm 12.18.0): `git status`, `git branch -vv`, `git ls-remote` de `origin` y `upstream` el 2026-12-18, lectura de código y validaciones de esta sesión (ver «Bot de WhatsApp»). `gh` no instalado: PR y CI **NO VERIFICADO**.
-**as_of_sha (HEAD local):** `4ba447d` en `feat/whatsapp-bot` (rama local nueva desde `4ba447d` de `feat/asistente-ia-prototipo`, sin remoto) **+ cambios sin versionar del bot de WhatsApp (V-35)**. Nada en stage. `4ba447d` (asistente, V-34) está commiteado pero **sin push**: el push falló por falta de credenciales de GitHub en esta terminal; `origin/feat/asistente-ia-prototipo` sigue en `0137d20`.
+**Fecha de captura:** 2026-12-21 14:52 (America/La_Paz, -04:00); antes 2026-12-18.
+**Procedencia:** Claude Code en el repositorio local (Linux, Node 24.22.1): `git status`, `git ls-remote origin` el 2026-12-21, lectura de código y validaciones de esta sesión. `gh` no instalado: PR y CI **NO VERIFICADO**.
+**as_of_sha (HEAD local):** `f9afb4c` en `feat/whatsapp-bot` (commit del bot de WhatsApp, V-35, autorizado por la propietaria el 2026-12-21; **sin push**: esta terminal no tiene credenciales de GitHub) **+ cambios sin versionar de «Reservar desde WhatsApp» (V-36)**. Nada en stage. `origin/feat/asistente-ia-prototipo` sigue en `0137d20` (falta el push de `4ba447d`); `origin/feat/whatsapp-bot` no existe.
 
 ## Git observado (2026-12-16)
 
@@ -19,6 +19,15 @@
 - PR #1 (`51a4d97`) ya está en `upstream/main` como `8cd6eeb` (squash). `feat/portal-anticipo-avisos-telegram` parte de `51a4d97`, no de `upstream/main`: antes de abrir un PR conviene rebasarla sobre `upstream/main` (puede haber conflictos con los commits F7). Sin PR abierto para `309f653` (observado en `refs/pull/*`).
 
 ## Estado
+
+- **Reservar desde WhatsApp (V-36, PROPUESTA; sin versionar, 2026-12-21):**
+  - Apagado por defecto (`WHATSAPP_BOOKING_ENABLED=false`). Flujo conducido por el servidor (`whatsapp.booking.ts`): tratamiento → nombres → apellidos → ¿menor? → celular del apoderado → día → hora → reserva de 8 min → QR → comprobante. El modelo no reserva ni ve esos datos. Diseño en `docs/superpowers/specs/2026-12-21-whatsapp-booking-design.md`, plan en `docs/superpowers/plans/2026-12-21-whatsapp-booking.md`, ADR-015, `VALIDACION-REQUISITOS.md` §6.10.
+  - `AppointmentsService.createWhatsappBooking` comparte la transacción de la web (`insertBooking`); `PatientsService.findOrCreateForWhatsapp` (sin CI, correo ni nacimiento). Migración `1765700000000-AllowWhatsappOrigin` (`origin` acepta `whatsapp`), **aplicada en la base local** el 2026-12-21. Panel: «Reserva por WhatsApp» / «Por WhatsApp». Límite del bot: 20 mensajes/min por número (antes 10; una reserva usa ~9).
+  - **Validaciones ejecutadas (2026-12-21):** `pnpm format:check` PASS; `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test`: API 144/144 (13 suites), contracts 58/58, web 38/38; `pnpm test:integration` **340/340** (29 suites; nuevas: `whatsapp-booking-flow`, `whatsapp-booking`, `whatsapp-origin-migration`); build de la API PASS. En una corrida, `appointments-slots` falló una vez por tiempo de espera de `ConditionalModule` con la suite completa; pasó solo (23/23) y en la corrida completa siguiente.
+  - Arreglo de aislamiento: `assistant-off.int-spec.ts` ahora apaga también el bot (fallaba porque el `.env` local tiene `WHATSAPP_ENABLED=true`).
+  - **Cambios del 2026-12-21 (tarde, pedidos de la propietaria):** varias tarjetas del asistente → un mensaje con lista numerada y «Ver opciones» (se elige tocando o escribiendo el número); pago: el bot sube el QR a WhatsApp (sirve con localhost), botón al WhatsApp de la doctora para la captura y «Ya lo envié» → comprobante con referencia `WA`+id; reintento único ante cortes de red de la Graph API; cada mensaje del pago por separado. Diagnóstico: a las 15:22 un corte de red (`TypeError` de `fetch`, también en Telegram) cortó el resumen tras crear la reserva. Validación posterior: format, lint, typecheck PASS; API 153/153; integración 341/341 (29 suites). `whatsapp.int-spec` y `whatsapp-off.int-spec` fijan `WHATSAPP_BOOKING_ENABLED` (el `.env` local lo tiene encendido). Prueba real en el celular de la propietaria: reserva creada (origen `whatsapp`) y comprobante registrado.
+  - Datos de prueba en la base local (2026-12-21): intervalos del 22, 23, 24, 26 y 28 de diciembre (08:00–12:00 y 14:30–18:30) creados con `AvailabilityService` como Dra.Marlene, a pedido de la propietaria; una reserva de prueba por WhatsApp (23 dic 16:00, por_pagar con comprobante).
+  - **No ejecutado:** prueba real con Meta del flujo de reserva (requiere `WHATSAPP_BOOKING_ENABLED=true`, token vigente y túnel); build del web (servidor `pnpm dev` corriendo; typecheck del web PASS); E2E.
 
 - **Bot de WhatsApp (V-35, PROPUESTA; sin versionar, rama `feat/whatsapp-bot`, 2026-12-18):**
   - Fase 1, **apagada por defecto** (`WHATSAPP_ENABLED=false`; necesita `ASSISTANT_ENABLED=true`). Módulo `apps/api/src/assistant/whatsapp/` (ver su `MODULE.md`, con la configuración en Meta y Pinggy), ADR-014, `VALIDACION-REQUISITOS.md` §6.9. Pedido explícito de la propietaria, como excepción a «sin WhatsApp API» de `AGENTS.md`.

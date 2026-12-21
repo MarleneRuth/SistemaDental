@@ -1,6 +1,6 @@
 # HANDOFF — continuidad
 
-**as_of_sha:** `4ba447d` + cambios sin versionar del bot de WhatsApp (rama local `feat/whatsapp-bot`, sin remoto) · **Fecha:** 2026-12-18 18:21 (America/La_Paz); antes 2026-12-16 17:47 · **Procedencia:** Claude Code, repositorio local y `git ls-remote` el 2026-12-18; validaciones en `STATUS.md`; PR y CI NO VERIFICADO.
+**as_of_sha:** `f9afb4c` (`feat/whatsapp-bot`, sin push) + cambios sin versionar de V-36 · **Fecha:** 2026-12-21 14:52 (America/La_Paz) · **Procedencia:** Claude Code, repositorio local; validaciones en `STATUS.md`; PR y CI NO VERIFICADO.
 
 ## Resumen de continuidad (≤25 líneas)
 
@@ -76,4 +76,11 @@
 3. Para probar: completar en `.env` los `WHATSAPP_*`, `PUBLIC_WEB_URL` y `WHATSAPP_ENABLED=true`; si la clave de Anthropic no es de un workspace, `ASSISTANT_LLM_WORKSPACE_ID`. Reiniciar la API, abrir el túnel y seguir los pasos de `whatsapp/MODULE.md`.
 4. Prueba real (2026-12-18 19:02–19:15, desde la terminal local): webhook verificado por Meta a través del túnel Pinggy; `whatsapp:cli subscribe` OK; un mensaje real llegó al bot. El modelo respondió 400 («API key is not scoped to a workspace»): falta `ASSISTANT_LLM_WORKSPACE_ID` en `.env` (o una clave creada dentro de un workspace); mientras tanto el bot responde por reglas. Servidores detenidos a pedido de la propietaria.
 5. Pendientes de autorización separada: stage/commit/push de V-35; push de `4ba447d`; rebase; PR; DEPLOY.
+
+## Sesión 2026-12-21 (reservar desde WhatsApp, V-36)
+
+1. Commit `f9afb4c` del bot (V-35) con autorización de la propietaria. Push pendiente desde su terminal: `git push -u origin feat/whatsapp-bot` (sube también `4ba447d`).
+2. V-36 construido, sin versionar: flujo de reserva en el chat, migración del origen (aplicada en la base local), docs y pruebas (ver `STATUS.md`).
+3. Para probarlo: en `.env` poner `WHATSAPP_BOOKING_ENABLED=true` y un `WHATSAPP_ACCESS_TOKEN` vigente (el anterior venció: Meta respondió 401, código 190); reiniciar la API; webhook de Meta apuntando al túnel actual; escribir «reservar» al número de prueba. El QR solo llega como imagen si `payment_qr_ref` es una URL pública.
+4. Pendientes de autorización separada: stage/commit de V-36; push de `feat/whatsapp-bot`; PR; DEPLOY. Aprobación del cliente para V-35 y V-36.
 

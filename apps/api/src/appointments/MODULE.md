@@ -101,3 +101,9 @@ Citas. Por ahora solo la reserva pública; la agenda del dentista (T-10) y los c
 - `/reservar?tratamiento=<uuid>&inicio=<instante ISO UTC>` (parámetros `BOOKING_PREFILL_*`, `bookingPrefillHref` y `parseBookingPrefill` en contracts) abre el asistente de reserva con el tratamiento y, si viene, el horario ya elegidos. Parámetros inválidos se ignoran; sin tratamiento válido se ignora también el horario.
 - La web **vuelve a validar**: si el tratamiento ya no está activo, muestra el aviso y vuelve a «¿Qué necesitas?»; si la franja ya no está libre al llegar a «Elige fecha y hora», lo avisa y deja elegir otra.
 - La reserva no cambia: datos del paciente, reserva de 8 min, pago por QR y comprobante siguen igual y `POST /api/v1/appointments` valida todo como siempre. Pruebas en `apps/web/e2e/assistant.e2e.ts`.
+
+## Reserva por WhatsApp (V-36, PROPUESTA)
+
+- `createWhatsappBooking({ treatmentId, startsAt, patient }, ctx)` (sin ruta HTTP: la usa el bot de WhatsApp). Comparte con la web los pasos de `insertBooking` (tratamiento activo, franja ofrecida, 3 pendientes, liberar vencidas, insertar con 8 min, auditoría, aviso a la doctora); la cita y la auditoría llevan `origin = 'whatsapp'`.
+- El paciente sale de `PatientsService.findOrCreateForWhatsapp` (ver `patients/MODULE.md`); no usa el límite de intentos de «Mis consultas».
+- `AppointmentsModule` exporta `AppointmentsService` para el módulo `whatsapp`. Pruebas: `test/integration/whatsapp-booking.int-spec.ts`.

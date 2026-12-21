@@ -34,7 +34,7 @@ export interface AdminAppointment {
   patient: AdminAppointmentPatient;
   /** Anticipo acordado al reservar, en centavos de Bs. */
   depositCents: number;
-  origin: 'web' | 'dentist';
+  origin: 'web' | 'dentist' | 'whatsapp';
   /** Hasta cuándo se aparta la franja sin comprobante; null si no tiene plazo. */
   holdExpiresAt: string | null;
   cancelReason: string | null;

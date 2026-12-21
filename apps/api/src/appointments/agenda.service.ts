@@ -43,7 +43,7 @@ interface Row {
   patient_is_minor: boolean;
   patient_guardian_phone: string | null;
   deposit_cents: string;
-  origin: 'web' | 'dentist';
+  origin: 'web' | 'dentist' | 'whatsapp';
   hold_expires_at: Date | null;
   cancel_reason: string | null;
   diagnosis: string | null;

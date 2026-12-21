@@ -7,6 +7,9 @@ const ASSISTANT_KEYS = [
   'ASSISTANT_LLM_API_KEY',
   'ASSISTANT_RATE_PER_MINUTE',
   'ASSISTANT_RATE_PER_DAY',
+  // El bot de WhatsApp necesita el asistente: si el .env local lo tiene encendido, se apaga aquí.
+  'WHATSAPP_ENABLED',
+  'WHATSAPP_BOOKING_ENABLED',
 ] as const;
 const savedEnv = Object.fromEntries(ASSISTANT_KEYS.map((k) => [k, process.env[k]]));
 function restoreEnv(): void {
@@ -25,6 +28,8 @@ describe('asistente con IA apagado (V-34)', () => {
 
   beforeAll(async () => {
     process.env.ASSISTANT_ENABLED = 'false';
+    process.env.WHATSAPP_ENABLED = 'false';
+    process.env.WHATSAPP_BOOKING_ENABLED = 'false';
     delete process.env.ASSISTANT_LLM_API_KEY;
     ctx = await startTestApp();
   });

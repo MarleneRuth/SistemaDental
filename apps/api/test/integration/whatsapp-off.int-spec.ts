@@ -2,7 +2,12 @@ import { startTestApp, type TestApp } from './helpers';
 import { sign } from '../../src/assistant/whatsapp/whatsapp.signature';
 
 /** Variables que cambia esta prueba; se devuelven como estaban al terminar. */
-const KEYS = ['ASSISTANT_ENABLED', 'ASSISTANT_LLM_PROVIDER', 'WHATSAPP_ENABLED'] as const;
+const KEYS = [
+  'ASSISTANT_ENABLED',
+  'ASSISTANT_LLM_PROVIDER',
+  'WHATSAPP_ENABLED',
+  'WHATSAPP_BOOKING_ENABLED',
+] as const;
 const savedEnv = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
 function restoreEnv(): void {
   for (const key of KEYS) {
@@ -25,6 +30,7 @@ describe('bot de WhatsApp apagado (V-35)', () => {
     process.env.ASSISTANT_ENABLED = 'true';
     process.env.ASSISTANT_LLM_PROVIDER = 'scripted';
     process.env.WHATSAPP_ENABLED = 'false';
+    process.env.WHATSAPP_BOOKING_ENABLED = 'false';
     ctx = await startTestApp([], { rawBody: true });
   });
 

@@ -1,5 +1,4 @@
-import { createServer, type IncomingMessage, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { startFakeMeta } from './fake-meta';
 import { startTestApp, TEST_WEB_ORIGIN, type TestApp } from './helpers';
 import { WhatsappService } from '../../src/assistant/whatsapp/whatsapp.service';
 import { sign } from '../../src/assistant/whatsapp/whatsapp.signature';
@@ -9,6 +8,8 @@ const KEYS = [
   'ASSISTANT_ENABLED',
   'ASSISTANT_LLM_PROVIDER',
   'WHATSAPP_ENABLED',
+  // Fase 1: sin reservas en el chat, aunque el .env local las tenga encendidas.
+  'WHATSAPP_BOOKING_ENABLED',
   'WHATSAPP_PHONE_NUMBER_ID',
   'WHATSAPP_ACCESS_TOKEN',
   'WHATSAPP_APP_SECRET',
@@ -35,38 +36,6 @@ const ACCESS_TOKEN = 'token-de-acceso-de-prueba-123';
 const PUBLIC_WEB = 'https://consultorio.example';
 const PATIENT = '59170000001';
 const WEBHOOK = '/api/v1/whatsapp/webhook';
-
-/** Lo que el servidor falso de Meta recibió. */
-interface MetaCall {
-  path: string;
-  auth: string | undefined;
-  body: Record<string, unknown>;
-}
-
-/** Servidor falso de la Graph API de Meta: responde como Meta y guarda los pedidos. */
-async function startFakeMeta(): Promise<{ server: Server; url: string; calls: MetaCall[] }> {
-  const calls: MetaCall[] = [];
-  const read = (req: IncomingMessage) =>
-    new Promise<string>((resolve) => {
-      let data = '';
-      req.on('data', (chunk: Buffer) => (data += chunk.toString()));
-      req.on('end', () => resolve(data));
-    });
-  const server = createServer((req, res) => {
-    void read(req).then((raw) => {
-      calls.push({
-        path: req.url ?? '',
-        auth: req.headers.authorization,
-        body: raw ? (JSON.parse(raw) as Record<string, unknown>) : {},
-      });
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ messages: [{ id: `wamid.${calls.length}` }], success: true }));
-    });
-  });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address() as AddressInfo;
-  return { server, url: `http://127.0.0.1:${port}`, calls };
-}
 
 let counter = 0;
 function incoming(text: string, phoneNumberId = PHONE_ID) {
@@ -123,6 +92,7 @@ describe('bot de WhatsApp encendido (V-35)', () => {
       ASSISTANT_ENABLED: 'true',
       ASSISTANT_LLM_PROVIDER: 'scripted',
       WHATSAPP_ENABLED: 'true',
+      WHATSAPP_BOOKING_ENABLED: 'false',
       WHATSAPP_PHONE_NUMBER_ID: PHONE_ID,
       WHATSAPP_ACCESS_TOKEN: ACCESS_TOKEN,
       WHATSAPP_APP_SECRET: APP_SECRET,
@@ -187,19 +157,32 @@ describe('bot de WhatsApp encendido (V-35)', () => {
     await signed(incoming('¿Qué tratamientos tienen?')).expect(200, { received: true });
     await whatsapp.idle();
     const sent = sentMessages();
-    expect(sent.length).toBeGreaterThanOrEqual(2);
+    expect(sent.length).toBeGreaterThanOrEqual(1);
     expect(sent.every((c) => c.path === `/v25.0/${PHONE_ID}/messages`)).toBe(true);
     expect(sent.every((c) => c.auth === `Bearer ${ACCESS_TOKEN}`)).toBe(true);
-    expect(sent[0]!.body).toMatchObject({ type: 'text' });
-    expect(String((sent[0]!.body.text as { body: string }).body)).toMatch(/^Modo de prueba/);
-    // Las tarjetas salen como botón con enlace completo a /reservar del portal.
-    const cards = sent.filter((c) => c.body.type === 'interactive');
-    expect(cards.length).toBeGreaterThan(0);
-    for (const card of cards) {
-      const url = (card.body.interactive as { action: { parameters: { url: string } } }).action
-        .parameters.url;
-      expect(url).toMatch(new RegExp(`^${PUBLIC_WEB}/reservar\\?tratamiento=[0-9a-f-]{36}$`));
-    }
+    // Varios tratamientos: UN mensaje con la lista numerada y «Ver opciones».
+    const menu = sent[0]!.body as {
+      type: string;
+      interactive: {
+        type: string;
+        body: { text: string };
+        action: { sections: [{ rows: Array<{ id: string; title: string }> }] };
+      };
+    };
+    expect(menu).toMatchObject({ type: 'interactive', interactive: { type: 'list' } });
+    expect(menu.interactive.body.text).toMatch(/^Modo de prueba/);
+    expect(menu.interactive.body.text).toMatch(/\n1\. /);
+    const rows = menu.interactive.action.sections[0].rows;
+    expect(rows[0]).toMatchObject({ id: 'card:0', title: expect.stringMatching(/^1\. /) });
+
+    // Al escribir el número, llega solo esa tarjeta con su botón al portal.
+    meta.calls.length = 0;
+    await signed(incoming('1')).expect(200);
+    await whatsapp.idle();
+    const [card] = sentMessages();
+    const url = (card!.body.interactive as { action: { parameters: { url: string } } }).action
+      .parameters.url;
+    expect(url).toMatch(new RegExp(`^${PUBLIC_WEB}/reservar\\?tratamiento=[0-9a-f-]{36}$`));
     // Y marca el mensaje como leído.
     expect(meta.calls.some((c) => c.body.status === 'read')).toBe(true);
   });

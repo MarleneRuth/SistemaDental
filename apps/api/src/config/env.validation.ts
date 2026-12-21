@@ -88,6 +88,17 @@ export const envValidationSchema = Joi.object({
         'any.only': 'WHATSAPP_ENABLED=true necesita ASSISTANT_ENABLED=true.',
       }),
     }),
+  /**
+   * Reservar desde WhatsApp (V-36, PROPUESTA). Apagado por defecto; solo con el bot encendido.
+   */
+  WHATSAPP_BOOKING_ENABLED: Joi.boolean()
+    .default(false)
+    .when('WHATSAPP_ENABLED', {
+      is: true,
+      otherwise: Joi.valid(false).messages({
+        'any.only': 'WHATSAPP_BOOKING_ENABLED=true necesita WHATSAPP_ENABLED=true.',
+      }),
+    }),
   WHATSAPP_PHONE_NUMBER_ID: whenWhatsapp(Joi.string().pattern(/^\d{5,30}$/)),
   WHATSAPP_ACCESS_TOKEN: whenWhatsapp(Joi.string().min(20)),
   WHATSAPP_APP_SECRET: whenWhatsapp(Joi.string().min(16)),
@@ -106,7 +117,7 @@ export const envValidationSchema = Joi.object({
   WHATSAPP_GRAPH_BASE_URL: Joi.string()
     .uri({ scheme: ['http', 'https'] })
     .default('https://graph.facebook.com'),
-  WHATSAPP_RATE_PER_MINUTE: Joi.number().integer().min(1).max(120).default(10),
+  WHATSAPP_RATE_PER_MINUTE: Joi.number().integer().min(1).max(120).default(20),
   WHATSAPP_RATE_PER_DAY: Joi.number().integer().min(1).max(5000).default(150),
   /** true cuando la API corre detrás de Nginx (producción). */
   TRUST_PROXY: Joi.boolean().default(false),

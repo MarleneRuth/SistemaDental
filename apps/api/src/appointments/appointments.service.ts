@@ -29,11 +29,22 @@ import {
   RETURNING_NOT_FOUND,
   WEB_REGISTRATION_FAILED,
   isUniqueViolation,
+  type WhatsappBookingPatient,
   violatedConstraint,
 } from '../patients/patients.service';
 import { AppointmentHoldsService, HOLD_EXPIRED_REASON } from './appointment-holds.service';
 import { BLOCKED, PublicLookupService } from './public-lookup.service';
+import type { Patient } from '../patients/patient.entity';
 import type { CreatePublicBookingDto, SubmitPaymentProofDto } from './booking.dto';
+
+/** Reserva por WhatsApp (V-36): franja elegida y paciente según `findOrCreateForWhatsapp`. */
+export interface WhatsappBookingRequest {
+  treatmentId: string;
+  startsAt: string;
+  patient: WhatsappBookingPatient;
+}
+
+type BookOutcome = (PublicBooking & { patientName: string }) | 'blocked' | 'not_found';
 
 const NO_TREATMENT = BOOKING_NO_TREATMENT;
 const SLOT_UNAVAILABLE = BOOKING_SLOT_UNAVAILABLE;
@@ -85,13 +96,34 @@ export class AppointmentsService {
     dto: CreatePublicBookingDto,
     ctx: RequestContext,
   ): Promise<PublicBooking> {
+    return this.run(ctx, (manager) => this.book(manager, dto, ctx));
+  }
+
+  /**
+   * Reserva por WhatsApp (V-36, PROPUESTA): las MISMAS reglas y la misma transacción que la web
+   * (franja ofrecida, 3 pendientes, 8 minutos, restricción de superposición, aviso a la doctora),
+   * con origen `whatsapp` y el paciente de `PatientsService.findOrCreateForWhatsapp`.
+   */
+  async createWhatsappBooking(
+    input: WhatsappBookingRequest,
+    ctx: RequestContext,
+  ): Promise<PublicBooking> {
+    return this.run(ctx, (manager) =>
+      this.insertBooking(manager, input, ctx, 'whatsapp', () =>
+        this.patients.findOrCreateForWhatsapp(manager, input.patient),
+      ),
+    );
+  }
+
+  private async run(
+    _ctx: RequestContext,
+    attemptOnce: (manager: EntityManager) => Promise<BookOutcome>,
+  ): Promise<PublicBooking> {
     // Dos personas nuevas con el mismo nombre y celular a la vez: una pierde la carrera al
     // crear al paciente; se repite una vez y ya lo encuentra.
     for (let attempt = 0; ; attempt += 1) {
       try {
-        const outcome = await this.dataSource.transaction((manager) =>
-          this.book(manager, dto, ctx),
-        );
+        const outcome = await this.dataSource.transaction(attemptOnce);
         // Los errores del límite se lanzan DESPUÉS de confirmar, para no deshacer el intento.
         if (outcome === 'blocked') {
           throw new HttpException(BLOCKED, HttpStatus.TOO_MANY_REQUESTS);
@@ -131,7 +163,7 @@ export class AppointmentsService {
     manager: EntityManager,
     dto: CreatePublicBookingDto,
     ctx: RequestContext,
-  ): Promise<(PublicBooking & { patientName: string }) | 'blocked' | 'not_found'> {
+  ): Promise<BookOutcome> {
     // «Ya estoy registrado» comparte el límite de intentos de «Mis consultas» (RF-09): mismo
     // origen, mismo candado y mismo bloqueo.
     const returning = dto.patient.kind === 'returning';
@@ -140,6 +172,36 @@ export class AppointmentsService {
       return 'blocked';
     }
 
+    try {
+      return await this.insertBooking(manager, dto, ctx, 'web', () =>
+        this.patients.findOrCreateForBooking(
+          manager,
+          dto.patient as unknown as BookingPatientRequest,
+        ),
+      );
+    } catch (error) {
+      if (
+        returning &&
+        error instanceof BadRequestException &&
+        error.message === RETURNING_NOT_FOUND
+      ) {
+        // Hasta aquí la transacción solo leyó: se confirma con el intento fallido registrado.
+        await this.lookups.registerFailure(manager, origin, ctx);
+        return 'not_found';
+      }
+      throw error;
+    }
+  }
+
+  /** Pasos comunes de la reserva (web y WhatsApp), dentro de la transacción `manager`. */
+  private async insertBooking(
+    manager: EntityManager,
+    request: { treatmentId: string; startsAt: string },
+    ctx: RequestContext,
+    channel: 'web' | 'whatsapp',
+    resolvePatient: () => Promise<Patient>,
+  ): Promise<PublicBooking & { patientName: string }> {
+    const dto = request;
     const [treatment] = await manager.query<{ id: string; name: string }[]>(
       'SELECT id, name FROM treatment WHERE id = $1 AND active = true',
       [dto.treatmentId],
@@ -166,24 +228,7 @@ export class AppointmentsService {
       throw new ConflictException(SLOT_UNAVAILABLE);
     }
 
-    let patient;
-    try {
-      patient = await this.patients.findOrCreateForBooking(
-        manager,
-        dto.patient as unknown as BookingPatientRequest,
-      );
-    } catch (error) {
-      if (
-        returning &&
-        error instanceof BadRequestException &&
-        error.message === RETURNING_NOT_FOUND
-      ) {
-        // Hasta aquí la transacción solo leyó: se confirma con el intento fallido registrado.
-        await this.lookups.registerFailure(manager, origin, ctx);
-        return 'not_found';
-      }
-      throw error;
-    }
+    const patient = await resolvePatient();
 
     const [counted] = await manager.query<{ pending: string }[]>(
       `SELECT count(*) AS pending FROM appointment
@@ -210,9 +255,17 @@ export class AppointmentsService {
       `INSERT INTO appointment (patient_id, treatment_id, starts_at, ends_at, status,
                                 deposit_cents, origin, hold_expires_at)
        VALUES ($1, $2, $3::timestamptz, $3::timestamptz + make_interval(mins => $4::int),
-               'por_pagar', $5, 'web', now() + make_interval(mins => $6::int))
+               'por_pagar', $5, $7, now() + make_interval(mins => $6::int))
        RETURNING id, starts_at, ends_at, hold_expires_at`,
-      [patient.id, treatment.id, dto.startsAt, SLOT_MINUTES, depositCents, BOOKING_HOLD_MINUTES],
+      [
+        patient.id,
+        treatment.id,
+        dto.startsAt,
+        SLOT_MINUTES,
+        depositCents,
+        BOOKING_HOLD_MINUTES,
+        channel,
+      ],
     );
     if (!row) {
       throw new ConflictException(SLOT_UNAVAILABLE);
@@ -223,7 +276,7 @@ export class AppointmentsService {
         entityType: 'appointment',
         entityId: row.id,
         action: 'appointment_created',
-        after: { origin: 'web', status: 'por_pagar', treatmentId: treatment.id },
+        after: { origin: channel, status: 'por_pagar', treatmentId: treatment.id },
       },
       ctx,
       manager,

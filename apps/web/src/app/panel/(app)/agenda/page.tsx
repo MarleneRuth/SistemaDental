@@ -27,6 +27,12 @@ import {
   type AgendaView,
 } from '@/features/agenda/dates';
 
+const ORIGIN_LABEL: Record<AdminAppointment['origin'], string> = {
+  web: 'Reserva en línea',
+  whatsapp: 'Reserva por WhatsApp',
+  dentist: 'Registrada por la doctora',
+};
+
 const NOTIFICATION_TEXT = {
   pending: 'Correo en cola: se enviará en unos instantes.',
   sent: 'Correo enviado.',
@@ -97,9 +103,7 @@ function Detail({
       </div>
       <div>
         <dt className="muted">Origen</dt>
-        <dd style={{ margin: 0 }}>
-          {item.origin === 'web' ? 'Reserva en línea' : 'Registrada por la doctora'}
-        </dd>
+        <dd style={{ margin: 0 }}>{ORIGIN_LABEL[item.origin]}</dd>
       </div>
       {item.status === 'por_pagar' && item.paymentProof && !item.paymentProof.confirmedAt ? (
         <div>

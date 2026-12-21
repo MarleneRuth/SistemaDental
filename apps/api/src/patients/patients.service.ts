@@ -20,6 +20,7 @@ import {
   type AdminPatient,
   type BookingPatientRequest,
   type NewBookingPatient,
+  type PhoneDialCode,
   type PatientWriteResponse,
   type ReturningBookingPatient,
 } from '@sistema-dental/contracts';
@@ -47,6 +48,18 @@ export const NEW_ALREADY_EXISTS =
   'Ya hay un paciente con ese nombre y celular. Si eres tú, elige "Sí, ya estoy registrado"; si no, escríbenos por WhatsApp.';
 export const WEB_REGISTRATION_FAILED = 'No pudimos registrar tus datos. Escríbenos por WhatsApp.';
 export const PATIENT_CI_CONSTRAINT = 'patient_ci_uq';
+
+/** Paciente de una reserva por WhatsApp (V-36): el celular es el número que escribe. */
+export interface WhatsappBookingPatient {
+  givenNames: string;
+  firstSurname: string;
+  secondSurname: string | null;
+  phoneCountryCode: PhoneDialCode;
+  phone: string;
+  isMinor: boolean;
+  guardianPhoneCountryCode: PhoneDialCode | null;
+  guardianPhone: string | null;
+}
 const GUARDIAN_REQUIRED = 'Un paciente menor de edad necesita el celular de su apoderado.';
 const GUARDIAN_IDENTITY_REQUIRED =
   'Un paciente menor de edad necesita el nombre y el CI de su apoderado.';
@@ -291,6 +304,68 @@ export class PatientsService {
     return input.kind === 'returning'
       ? this.findReturning(manager, input)
       : this.createFromWeb(manager, input);
+  }
+
+  /**
+   * Reserva por WhatsApp (V-36, PROPUESTA): solo nombre, el número de WhatsApp y, si es menor, el
+   * celular del apoderado. Si nombre + celular (propio o del apoderado) coinciden con un paciente,
+   * se usa ese (WhatsApp ya autentica el número: no cuenta como intento de «Mis consultas»); si
+   * coinciden varios → 409; si ninguno, se crea con origen `whatsapp`, sin CI, correo ni fecha de
+   * nacimiento (la doctora los completa en la consulta). Un candado por (apellido, celular) ordena
+   * los pedidos simultáneos, como en la web.
+   */
+  async findOrCreateForWhatsapp(
+    manager: EntityManager,
+    input: WhatsappBookingPatient,
+  ): Promise<Patient> {
+    const patient = new Patient();
+    patient.givenNames = input.givenNames;
+    patient.firstSurname = input.firstSurname;
+    patient.secondSurname = input.secondSurname;
+    patient.ci = null;
+    patient.phoneCountryCode = input.phoneCountryCode;
+    patient.phone = input.phone;
+    patient.email = null;
+    patient.birthDate = null;
+    patient.isMinor = input.isMinor;
+    patient.guardianPhoneCountryCode = input.isMinor ? input.guardianPhoneCountryCode : null;
+    patient.guardianPhone = input.isMinor ? input.guardianPhone : null;
+    patient.guardianName = null;
+    patient.guardianCi = null;
+    patient.origin = 'whatsapp';
+    patient.updatedBy = null;
+    applyRules(patient);
+
+    const phones: [string, string][] = [[patient.phoneCountryCode, patient.phone]];
+    if (patient.guardianPhoneCountryCode && patient.guardianPhone) {
+      phones.push([patient.guardianPhoneCountryCode, patient.guardianPhone]);
+    }
+    const lockKeys = phones.map(([dial, phone]) => `${patient.firstSurnameKey}|${dial}|${phone}`);
+    for (const key of [...new Set(lockKeys)].sort()) {
+      await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [key]);
+    }
+    const found = new Set<string>();
+    for (const [dial, phone] of phones) {
+      const rows = (await manager.query(
+        `SELECT p.id FROM patient p WHERE ${patientLookupSql('p', 1)} ORDER BY p.id LIMIT 2`,
+        [patient.givenNamesKey, patient.firstSurnameKey, dial, phone],
+      )) as { id: string }[];
+      rows.forEach((row) => found.add(row.id));
+    }
+    if (found.size > 1) {
+      throw new ConflictException(RETURNING_AMBIGUOUS);
+    }
+    const repo = manager.getRepository(Patient);
+    if (found.size === 1) {
+      const existing = await repo.findOne({
+        where: { id: [...found][0]! },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (existing) {
+        return existing;
+      }
+    }
+    return repo.save(patient);
   }
 
   private async findReturning(

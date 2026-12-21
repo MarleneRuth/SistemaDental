@@ -80,6 +80,15 @@ describe('validación de variables de entorno', () => {
       expect(res.error?.message).toContain('ASSISTANT_ENABLED=true');
     });
 
+    it('reservar por WhatsApp (V-36): apagado por defecto y solo con el bot encendido', () => {
+      expect(validate({ ...base, ...whatsapp }).value.WHATSAPP_BOOKING_ENABLED).toBe(false);
+      expect(
+        validate({ ...base, ...whatsapp, WHATSAPP_BOOKING_ENABLED: 'true' }).error,
+      ).toBeUndefined();
+      const res = validate({ ...base, WHATSAPP_BOOKING_ENABLED: 'true' });
+      expect(res.error?.message).toContain('WHATSAPP_ENABLED=true');
+    });
+
     it('ASSISTANT_LLM_WORKSPACE_ID es opcional y sin espacios', () => {
       expect(
         validate({ ...base, ASSISTANT_LLM_WORKSPACE_ID: 'wrkspc_01AbC' }).error,

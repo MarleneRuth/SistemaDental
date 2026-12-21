@@ -14,7 +14,7 @@ export const ADULT_AGE_YEARS = 18;
 /** Un celular normalizado tiene solo dígitos, de 7 a 15. */
 export const PATIENT_PHONE_NORMALIZED_PATTERN = /^[0-9]{7,15}$/;
 
-export type PatientOrigin = 'web' | 'dentist';
+export type PatientOrigin = 'web' | 'dentist' | 'whatsapp';
 
 /** Lo que ve el dentista en el panel. */
 export interface AdminPatient {

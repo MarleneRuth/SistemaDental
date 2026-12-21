@@ -28,5 +28,6 @@ import { PublicLookupService } from './public-lookup.service';
     { provide: Mailer, useClass: UnconfiguredMailer },
     { provide: BookingNotifier, useClass: TelegramBookingNotifier },
   ],
+  exports: [AppointmentsService],
 })
 export class AppointmentsModule {}

@@ -75,7 +75,7 @@ export class Patient {
   guardianPhone!: string | null;
 
   @Column({ type: 'varchar', length: 8 })
-  origin!: 'web' | 'dentist';
+  origin!: 'web' | 'dentist' | 'whatsapp';
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

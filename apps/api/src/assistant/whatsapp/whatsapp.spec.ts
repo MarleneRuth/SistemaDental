@@ -3,7 +3,13 @@ import type { AssistantReply } from '@sistema-dental/contracts';
 import { RateLimiter } from '../rate-limit';
 import { WhatsappApiError, WhatsappClient } from './whatsapp.client';
 import { absoluteHref, buttonText, toWhatsappMessages } from './whatsapp.format';
-import { MSG_ONLY_TEXT, MSG_RATE_LIMITED, MSG_TOO_LONG, WhatsappService } from './whatsapp.service';
+import {
+  MSG_ONLY_TEXT,
+  MSG_RATE_LIMITED,
+  MSG_STALE_CHOICE,
+  MSG_TOO_LONG,
+  WhatsappService,
+} from './whatsapp.service';
 import { sameSecret, sign, validSignature } from './whatsapp.signature';
 
 const PHONE_ID = '1234567890';
@@ -57,19 +63,34 @@ function fakeClient() {
       sent.push({ to, kind: 'link', body, button, url });
       return 'wamid';
     }),
+    sendButtons: jest.fn(async (to: string, body: string, buttons: Array<{ id: string }>) => {
+      sent.push({ to, kind: 'buttons', body, button: buttons.map((b) => b.id).join(',') });
+      return 'wamid';
+    }),
+    sendList: jest.fn(async (to: string, body: string) => {
+      sent.push({ to, kind: 'list', body });
+      return 'wamid';
+    }),
     markRead: jest.fn(async () => undefined),
   };
   return { client: client as unknown as WhatsappClient, sent, mock: client };
 }
 
-function setup(options: { reply?: AssistantReply; perMinute?: number } = {}) {
+function setup(
+  options: {
+    reply?: AssistantReply;
+    perMinute?: number;
+    booking?: { handle: jest.Mock };
+  } = {},
+) {
   const { client, sent, mock } = fakeClient();
   const assistant = { handle: jest.fn(async () => options.reply ?? reply()) };
   const service = new WhatsappService(
     assistant,
     client,
     new RateLimiter({ perMinute: options.perMinute ?? 10, perDay: 100 }),
-    { phoneNumberId: PHONE_ID, publicWebUrl: WEB },
+    { phoneNumberId: PHONE_ID, publicWebUrl: WEB, bookingEnabled: Boolean(options.booking) },
+    options.booking,
   );
   return { service, assistant, sent, mock };
 }
@@ -134,7 +155,7 @@ describe('formato de WhatsApp', () => {
       }),
       WEB,
     );
-    expect(out).toEqual([
+    expect(out.messages).toEqual([
       { kind: 'text', body: `Te dejo un horario.\n\n• Reservar cita: ${WEB}/reservar` },
       {
         kind: 'link',
@@ -143,6 +164,45 @@ describe('formato de WhatsApp', () => {
         url: `${WEB}/reservar?tratamiento=${TREATMENT}`,
       },
     ]);
+    expect(out.cards).toEqual([]);
+  });
+
+  it('varias tarjetas: un solo mensaje con la lista numerada y «Ver opciones»', () => {
+    const card = (title: string) => ({
+      kind: 'treatment' as const,
+      title,
+      subtitle: null,
+      text: null,
+      actions: [{ label: 'Reservar', href: `/reservar?tratamiento=${TREATMENT}` }],
+    });
+    const out = toWhatsappMessages(
+      reply({ text: 'Estos son los tratamientos.', cards: [card('Exodoncia'), card('Limpieza')] }),
+      WEB,
+    );
+    expect(out.messages).toHaveLength(1);
+    expect(out.messages[0]).toMatchObject({
+      kind: 'list',
+      button: 'Ver opciones',
+      rows: [
+        { id: 'card:0', title: '1. Exodoncia' },
+        { id: 'card:1', title: '2. Limpieza' },
+      ],
+    });
+    expect((out.messages[0] as { body: string }).body).toContain('1. Exodoncia\n2. Limpieza');
+    expect(out.cards[1]).toMatchObject({ kind: 'link', body: '*Limpieza*' });
+  });
+
+  it('más de 10 tarjetas: lista numerada en texto (se elige escribiendo el número)', () => {
+    const cards = Array.from({ length: 11 }, (_, i) => ({
+      kind: 'treatment' as const,
+      title: `T${i + 1}`,
+      subtitle: null,
+      text: null,
+      actions: [],
+    }));
+    const out = toWhatsappMessages(reply({ cards }), WEB);
+    expect(out.messages).toEqual([{ kind: 'text', body: expect.stringContaining('11. T11') }]);
+    expect(out.cards).toHaveLength(11);
   });
 });
 
@@ -230,6 +290,46 @@ describe('WhatsappService', () => {
     });
   });
 
+  it('del menú numerado, tocar o escribir el número manda solo esa tarjeta con su botón', async () => {
+    const card = (title: string) => ({
+      kind: 'treatment' as const,
+      title,
+      subtitle: null,
+      text: null,
+      actions: [{ label: 'Reservar', href: `/reservar?tratamiento=${TREATMENT}` }],
+    });
+    const { service, sent, assistant } = setup({
+      reply: reply({ cards: [card('Exodoncia'), card('Limpieza'), card('Blanqueamiento')] }),
+    });
+    service.accept(webhook([textMsg('n1', 'tratamientos')]));
+    await service.idle();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ kind: 'list' });
+
+    service.accept(webhook([textMsg('n2', '2')]));
+    await service.idle();
+    expect(sent[1]).toMatchObject({ kind: 'link', body: '*Limpieza*', button: 'Reservar' });
+
+    service.accept(
+      webhook([
+        {
+          id: 'n3',
+          from: PATIENT,
+          type: 'interactive',
+          interactive: { list_reply: { id: 'card:2', title: '3. Blanqueamiento' } },
+        },
+      ]),
+    );
+    await service.idle();
+    expect(sent[2]).toMatchObject({ kind: 'link', body: '*Blanqueamiento*' });
+    expect(assistant.handle).toHaveBeenCalledTimes(1);
+
+    // Un número fuera de la lista va al asistente.
+    service.accept(webhook([textMsg('n4', '9')]));
+    await service.idle();
+    expect(assistant.handle).toHaveBeenCalledTimes(2);
+  });
+
   it('si Meta falla, registra solo el estado y el código: ni el número ni el texto', async () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const { service, mock } = setup({ reply: reply({ text: 'Mi correo es [correo]' }) });
@@ -243,6 +343,63 @@ describe('WhatsappService', () => {
     expect(logged).not.toContain('1234567');
     expect(logged).not.toContain('correo');
     warn.mockRestore();
+  });
+});
+
+describe('WhatsappService con reservas (V-36)', () => {
+  const choiceMsg = (id: string, choice: string) => ({
+    id,
+    from: PATIENT,
+    type: 'interactive',
+    interactive: { list_reply: { id: choice, title: 'x' } },
+  });
+
+  it('los mensajes del flujo no llegan al asistente', async () => {
+    const booking = { handle: jest.fn(async () => true) };
+    const { service, assistant } = setup({ booking });
+    service.accept(webhook([textMsg('w1', 'reservar'), choiceMsg('w2', `t:${TREATMENT}`)]));
+    await service.idle();
+    expect(booking.handle).toHaveBeenNthCalledWith(1, PATIENT, { kind: 'text', text: 'reservar' });
+    expect(booking.handle).toHaveBeenNthCalledWith(2, PATIENT, {
+      kind: 'choice',
+      id: `t:${TREATMENT}`,
+    });
+    expect(assistant.handle).not.toHaveBeenCalled();
+  });
+
+  it('lo que el flujo no toma va al asistente; una opción vieja recibe un aviso', async () => {
+    const booking = { handle: jest.fn(async () => false) };
+    const { service, assistant, sent } = setup({ booking });
+    service.accept(webhook([textMsg('w3', '¿dónde queda?'), choiceMsg('w4', 'd:2030-01-01')]));
+    await service.idle();
+    expect(assistant.handle).toHaveBeenCalledTimes(1);
+    expect(sent[sent.length - 1]).toMatchObject({ kind: 'text', body: MSG_STALE_CHOICE });
+  });
+
+  it('con reservas, la tarjeta de un tratamiento lleva «Reservar aquí» en vez del enlace', async () => {
+    const booking = { handle: jest.fn(async () => false) };
+    const { service, sent } = setup({
+      booking,
+      reply: reply({
+        cards: [
+          {
+            title: 'Limpieza',
+            actions: [{ label: 'Reservar', href: `/reservar?tratamiento=${TREATMENT}` }],
+          },
+        ],
+      } as Partial<AssistantReply>),
+    });
+    service.accept(webhook([textMsg('w5', 'limpieza')]));
+    await service.idle();
+    expect(sent[sent.length - 1]).toMatchObject({ kind: 'buttons', button: `book:${TREATMENT}` });
+  });
+
+  it('sin reservas, una opción tocada se contesta como mensaje que no es texto', async () => {
+    const { service, sent, assistant } = setup();
+    service.accept(webhook([choiceMsg('w6', 'cualquiera')]));
+    await service.idle();
+    expect(sent[sent.length - 1]).toMatchObject({ kind: 'text', body: MSG_ONLY_TEXT });
+    expect(assistant.handle).not.toHaveBeenCalled();
   });
 });
 
@@ -288,5 +445,100 @@ describe('WhatsappClient', () => {
     expect(error).toBeInstanceOf(WhatsappApiError);
     expect(String((error as Error).message)).not.toContain('59170000001');
     expect((error as WhatsappApiError).metaCode).toBe(131030);
+  });
+
+  it('arma listas, botones de respuesta e imágenes con los límites de Meta', async () => {
+    const bodies: unknown[] = [];
+    const fakeFetch = jest.fn(async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ messages: [{ id: 'wamid.x' }] }), { status: 200 });
+    });
+    const client = new WhatsappClient({
+      baseUrl: 'https://graph.example',
+      graphVersion: 'v25.0',
+      phoneNumberId: PHONE_ID,
+      accessToken: 'token-de-prueba-largo',
+      fetch: fakeFetch as unknown as typeof fetch,
+    });
+    const rows = Array.from({ length: 12 }, (_, i) => ({
+      id: `r${i}`,
+      title: `Tratamiento con un nombre muy largo ${i}`,
+      description: 'd'.repeat(100),
+    }));
+    await client.sendList(PATIENT, '¿Qué tratamiento?', 'Ver tratamientos disponibles', rows);
+    await client.sendButtons(PATIENT, '¿Es menor?', [
+      { id: 'si', title: 'Sí' },
+      { id: 'no', title: 'No' },
+      { id: 'a', title: 'Tres' },
+      { id: 'b', title: 'Cuatro' },
+    ]);
+    await client.sendImage(PATIENT, `${WEB}/qr.png`, 'QR de pago');
+
+    const list = bodies[0] as {
+      interactive: {
+        type: string;
+        action: {
+          button: string;
+          sections: [{ rows: Array<{ title: string; description: string }> }];
+        };
+      };
+    };
+    expect(list.interactive.type).toBe('list');
+    expect(list.interactive.action.button.length).toBeLessThanOrEqual(20);
+    expect(list.interactive.action.sections[0].rows).toHaveLength(10);
+    expect(list.interactive.action.sections[0].rows[0]!.title.length).toBeLessThanOrEqual(24);
+    expect(list.interactive.action.sections[0].rows[0]!.description.length).toBeLessThanOrEqual(72);
+    expect(bodies[1]).toMatchObject({
+      type: 'interactive',
+      interactive: {
+        type: 'button',
+        action: { buttons: [{ type: 'reply', reply: { id: 'si', title: 'Sí' } }, {}, {}] },
+      },
+    });
+    expect(
+      (bodies[1] as { interactive: { action: { buttons: unknown[] } } }).interactive.action.buttons,
+    ).toHaveLength(3);
+    expect(bodies[2]).toMatchObject({
+      type: 'image',
+      image: { link: `${WEB}/qr.png`, caption: 'QR de pago' },
+    });
+  });
+
+  it('sube el QR como archivo y lo manda por id; reintenta una vez si se corta la red', async () => {
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    let failOnce = true;
+    const fakeFetch = jest.fn(async (url: string, init: RequestInit) => {
+      if (failOnce) {
+        failOnce = false;
+        throw new TypeError('fetch failed');
+      }
+      calls.push({ url, init });
+      return new Response(JSON.stringify(url.endsWith('/media') ? { id: 'media-9' } : {}), {
+        status: 200,
+      });
+    });
+    const client = new WhatsappClient({
+      baseUrl: 'https://graph.example',
+      graphVersion: 'v25.0',
+      phoneNumberId: PHONE_ID,
+      accessToken: 'token-de-prueba-largo',
+      fetch: fakeFetch as unknown as typeof fetch,
+      retryDelayMs: 0,
+    });
+    await expect(
+      client.uploadMedia(new Uint8Array([1, 2, 3]), 'image/png', 'qr.png'),
+    ).resolves.toBe('media-9');
+    expect(fakeFetch).toHaveBeenCalledTimes(2);
+    expect(calls[0]!.url).toBe(`https://graph.example/v25.0/${PHONE_ID}/media`);
+    const form = calls[0]!.init.body as FormData;
+    expect(form.get('messaging_product')).toBe('whatsapp');
+    expect(form.get('type')).toBe('image/png');
+    expect((calls[0]!.init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+
+    await client.sendImageById(PATIENT, 'media-9', 'QR');
+    expect(JSON.parse(String(calls[1]!.init.body))).toMatchObject({
+      type: 'image',
+      image: { id: 'media-9', caption: 'QR' },
+    });
   });
 });
