@@ -2,7 +2,7 @@
 
 **Fecha de captura:** 2026-12-21 14:52 (America/La_Paz, -04:00); antes 2026-12-18.
 **Procedencia:** Claude Code en el repositorio local (Linux, Node 24.22.1): `git status`, `git ls-remote origin` el 2026-12-21, lectura de código y validaciones de esta sesión. `gh` no instalado: PR y CI **NO VERIFICADO**.
-**as_of_sha (HEAD local):** `c1e7f7c` en `feat/whatsapp-bot` («asistente-whatsapp», commit hecho por la propietaria el 2026-12-21 15:42 con V-36; según la referencia local, `origin/feat/whatsapp-bot` también apunta a `c1e7f7c`) **+ cambios sin versionar:** fuente Inter, tarjeta del anticipo y marca del portal configurable (V-37). Nada en stage.
+**as_of_sha (HEAD local):** `bee7553` en `feat/whatsapp-bot` (marca del portal V-37, Inter y tarjeta del anticipo; commit autorizado por la propietaria el 2026-12-21; **push pendiente**: esta terminal no tiene credenciales de GitHub; `origin/feat/whatsapp-bot` en `c1e7f7c`) **+ cambios sin versionar:** rediseño del panel del dentista. Nada en stage.
 
 ## Git observado (2026-12-16)
 
@@ -20,6 +20,7 @@
 
 ## Estado
 
+- **Panel del dentista rediseñado (sin versionar, 2026-12-21, pedido de la propietaria):** barra lateral blanca con logo, íconos (`features/panel/PanelIcon.tsx`) y sección actual resaltada (`aria-current`); en el celular, barra superior con «Menú» que abre el menú deslizante (se cierra al elegir, con «Cerrar» o Escape). Tarjetas, botones (redondeados), campos, grupos, avisos y tablas renovados en `globals.css`; login con logo en una tarjeta. Mismos textos de los enlaces y de «Cerrar sesión» (los usan las E2E). Validación: web format, lint, typecheck PASS; web 38/38; captura del login real y vista previa estática del menú con `globals.css` (escritorio y celular, menú abierto). **No ejecutado:** ver el panel con sesión (la sesión temporal para capturas fue bloqueada por permisos; falta revisión de la propietaria), E2E, build del web.
 - **Marca del portal configurable (V-37, PROPUESTA; sin versionar, 2026-12-21, pedido de la propietaria):**
   - En Configuración: eslogan y parte destacada, Facebook/Instagram/TikTok, y foto de portada, logo e ícono subidos a la base (decisión de la propietaria). Sin valor propio, el portal usa lo del sitio. El anticipo y el WhatsApp ya eran configurables. Diseño `docs/superpowers/specs/2026-12-21-portal-branding-design.md`, ADR-016, §6.11, `apps/api/src/clinic/MODULE.md`.
   - Migración `1765800000000-AddPortalBranding` (columnas en `clinic_settings` + tabla `clinic_image`), **aplicada en la base local** el 2026-12-21. Íconos por defecto movidos de `apps/web/src/app/` a `apps/web/public/` (sin stage).

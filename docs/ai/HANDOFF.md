@@ -1,6 +1,6 @@
 # HANDOFF — continuidad
 
-**as_of_sha:** `c1e7f7c` (`feat/whatsapp-bot`, commit de la propietaria con V-36; referencia local de `origin` en el mismo SHA) + cambios sin versionar del portal (Inter, tarjeta del anticipo, marca configurable V-37) · **Fecha:** 2026-12-21 (tarde, America/La_Paz) · **Procedencia:** Claude Code, repositorio local; validaciones en `STATUS.md`; PR y CI NO VERIFICADO.
+**as_of_sha:** `bee7553` (`feat/whatsapp-bot`, push pendiente; `origin` en `c1e7f7c`) + rediseño del panel sin versionar · **Fecha:** 2026-12-21 (tarde, America/La_Paz) · **Procedencia:** Claude Code, repositorio local; validaciones en `STATUS.md`; PR y CI NO VERIFICADO.
 
 ## Resumen de continuidad (≤25 líneas)
 
@@ -10,6 +10,7 @@
 - **Asistente con IA en el chat (V-34, PROPUESTA)** en `feat/asistente-ia-prototipo`, **sin versionar** (nada en stage): apagado por defecto, herramientas de solo lectura, tarjetas del servidor, prefill de `/reservar` revalidado. Ver `apps/api/src/assistant/MODULE.md`, ADR-013 y §6.8. Validaciones completas en verde (ver `STATUS.md`); sin llamadas reales al proveedor.
 - **Bot de WhatsApp (V-35, PROPUESTA)** en `feat/whatsapp-bot`, **sin versionar**: apagado por defecto, webhook firmado, mismo asistente, enlaces a `/reservar`. Ver `apps/api/src/assistant/whatsapp/MODULE.md`. `4ba447d` (asistente) sigue sin push (falló por credenciales; empujar desde la terminal de la propietaria).
 - V-36 (reservar desde WhatsApp, pago con QR y captura a la doctora) está en `c1e7f7c`. Sin versionar (2026-12-21): fuente Inter con `next/font`, tarjeta del anticipo con el estilo de la tarjeta destacada y **marca del portal configurable (V-37)**: eslogan, redes, portada, logo e ícono desde Configuración, imágenes en la tabla `clinic_image` (migración `1765800000000`, aplicada en la base local). Ver `STATUS.md` y ADR-016.
+- Sin versionar: rediseño del panel (barra lateral, menú del celular, estilos). Ver `STATUS.md`.
 - V-26/V-27/V-28/V-32/V-33/V-34/V-35/V-36/V-37 son **PROPUESTA** hasta que el propietario confirme (`VALIDACION-REQUISITOS.md`).
 - Pendientes: lista Sí/No de la anamnesis (V-31), proveedor de correo, confirmar V-32/V-33, `pnpm build` del web e integración/E2E completas tras el aviso por Telegram, regenerar el token del bot antes de producción.
 - Commit y push de `309f653` y commit de `0137d20` (STATUS/HANDOFF): hechos con autorización; `0137d20` sin push. Pendientes de autorización separada: stage, commit y push del asistente; push de `0137d20`; rebase sobre `upstream/main`; PR; DEPLOY.

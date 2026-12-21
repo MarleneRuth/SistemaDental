@@ -1,7 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent } from 'react';
+import logo from '@/assets/logo-renovando-sonrisas.png';
 import { ErrorAlert } from '@/components/ErrorAlert';
 import { authApi } from '@/features/auth/api';
 
@@ -62,8 +64,9 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <main className="container auth-box">
+      <Image src={logo} alt="Renovando Sonrisas" className="auth-logo" priority />
       <h1>Panel del dentista</h1>
-      <p className="muted">Renovando Sonrisas</p>
+      <p className="muted">Ingresa con tu usuario y contraseña.</p>
       <Suspense>
         <LoginForm />
       </Suspense>
