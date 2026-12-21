@@ -1,4 +1,6 @@
 import 'server-only';
+import type { PublicClinicInfo } from '@sistema-dental/contracts';
+import { cache } from 'react';
 
 /**
  * Llamada a la API desde el servidor de Next (componentes de servidor), solo para
@@ -16,3 +18,9 @@ export async function fetchPublic<T>(path: string): Promise<T | null> {
     return null;
   }
 }
+
+/**
+ * Datos públicos de la clínica para esta visita. `cache` hace que la cabecera, el pie, la página
+ * y los metadatos compartan una sola llamada por petición.
+ */
+export const getPublicClinic = cache(() => fetchPublic<PublicClinicInfo>('/clinic'));

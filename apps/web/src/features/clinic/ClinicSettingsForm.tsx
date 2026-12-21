@@ -5,6 +5,11 @@ import {
   DEPOSIT_MAX_CENTS,
   DEPOSIT_MIN_CENTS,
   PAYMENT_QR_REF_MAX_LENGTH,
+  SLOGAN_HIGHLIGHT_MAX_LENGTH,
+  SLOGAN_MAX_LENGTH,
+  SOCIAL_LABELS,
+  SOCIAL_NETWORKS,
+  SOCIAL_URL_MAX_LENGTH,
   formatCentsAsBs,
   normalizeNationalNumber,
   parseBsToCents,
@@ -60,6 +65,11 @@ export function ClinicSettingsForm({ initial, onSubmit }: Props) {
         paymentQrRef: String(form.get('qr') ?? ''),
         address: String(form.get('address') ?? ''),
         whatsappPhone: whatsappValue(form),
+        slogan: String(form.get('slogan') ?? ''),
+        sloganHighlight: String(form.get('sloganHighlight') ?? ''),
+        facebookUrl: String(form.get('facebook') ?? ''),
+        instagramUrl: String(form.get('instagram') ?? ''),
+        tiktokUrl: String(form.get('tiktok') ?? ''),
       });
     } catch (err) {
       setError(err);
@@ -133,6 +143,55 @@ export function ClinicSettingsForm({ initial, onSubmit }: Props) {
           mostrarla.
         </span>
       </div>
+      <fieldset className="fieldset">
+        <legend>Portada del portal</legend>
+        <div className="field">
+          <label htmlFor={`${id}-slogan`}>Eslogan</label>
+          <input
+            id={`${id}-slogan`}
+            name="slogan"
+            defaultValue={initial.slogan ?? ''}
+            maxLength={SLOGAN_MAX_LENGTH}
+            autoComplete="off"
+          />
+          <span className="hint">
+            El título grande de la portada. Vacío: «Renovando Sonrisas: tu salud dental, sin
+            complicaciones.»
+          </span>
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-sloganHighlight`}>Parte destacada del eslogan</label>
+          <input
+            id={`${id}-sloganHighlight`}
+            name="sloganHighlight"
+            defaultValue={initial.sloganHighlight ?? ''}
+            maxLength={SLOGAN_HIGHLIGHT_MAX_LENGTH}
+            autoComplete="off"
+          />
+          <span className="hint">Se muestra al final, en cursiva y en turquesa. Opcional.</span>
+        </div>
+      </fieldset>
+      <fieldset className="fieldset">
+        <legend>Redes sociales</legend>
+        {SOCIAL_NETWORKS.map((network) => (
+          <div className="field" key={network}>
+            <label htmlFor={`${id}-${network}`}>{SOCIAL_LABELS[network]}</label>
+            <input
+              id={`${id}-${network}`}
+              name={network}
+              type="url"
+              inputMode="url"
+              placeholder={`https://www.${network}.com/…`}
+              defaultValue={initial.socials[network] ?? ''}
+              maxLength={SOCIAL_URL_MAX_LENGTH}
+              autoComplete="off"
+            />
+          </div>
+        ))}
+        <span className="hint">
+          Pega el enlace completo de cada perfil. Las que queden vacías no se muestran en el portal.
+        </span>
+      </fieldset>
       <div className="btn-row">
         <button className="btn" type="submit" disabled={sending}>
           {sending ? 'Guardando…' : 'Guardar configuración'}

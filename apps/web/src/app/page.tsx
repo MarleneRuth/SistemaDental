@@ -1,5 +1,6 @@
-import { type PublicClinicInfo, type PublicTreatment } from '@sistema-dental/contracts';
-import { fetchPublic } from '@/lib/api-server';
+import { type PublicTreatment } from '@sistema-dental/contracts';
+import { fetchPublic, getPublicClinic } from '@/lib/api-server';
+import { customImage, sloganParts } from '@/features/portal/branding';
 import { whatsappLink } from '@/features/portal/whatsapp';
 import { ChatWidget } from '@/features/chat/ChatWidget';
 import { buildChatContext } from '@/features/chat/context';
@@ -26,7 +27,7 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage() {
   const [treatments, clinic] = await Promise.all([
     fetchPublic<PublicTreatment[]>('/treatments'),
-    fetchPublic<PublicClinicInfo>('/clinic'),
+    getPublicClinic(),
   ]);
   const whatsapp = whatsappLink(clinic?.whatsappPhone);
   const depositCents = clinic?.depositCents ?? null;
@@ -36,7 +37,12 @@ export default async function HomePage() {
       <PortalHeader whatsapp={whatsapp} />
 
       <main>
-        <Hero depositCents={depositCents} whatsapp={whatsapp} />
+        <Hero
+          depositCents={depositCents}
+          whatsapp={whatsapp}
+          slogan={sloganParts(clinic)}
+          heroImage={customImage(clinic, 'hero')}
+        />
         <TrustStrip />
         <TreatmentsSection treatments={treatments} />
         <BookingSteps depositCents={depositCents} />

@@ -26,16 +26,28 @@ function pad(n: number): string {
 export function Hero({
   depositCents,
   whatsapp,
+  slogan,
+  heroImage: customHero,
 }: {
   depositCents: number | null;
   whatsapp: string | null;
+  /** Eslogan de Configuración (o el por defecto) y su parte destacada en cursiva. */
+  slogan: { main: string; highlight: string | null };
+  /** Foto de portada propia de la clínica, o null para la foto ilustrativa del sitio. */
+  heroImage: string | null;
 }) {
   return (
     <section id="inicio" className={styles.hero} aria-labelledby="titulo">
       <div className={styles.heroCopy}>
         <p className={styles.eyebrow}>CONSULTORIO DENTAL</p>
         <h1 id="titulo" className={styles.heroTitle}>
-          Renovando Sonrisas: tu salud dental, <em>sin complicaciones.</em>
+          {slogan.main}
+          {slogan.highlight ? (
+            <>
+              {' '}
+              <em>{slogan.highlight}</em>
+            </>
+          ) : null}
         </h1>
         <p className={styles.heroLead}>
           Consultas de 45 minutos, con tratamientos explicados con claridad. Elige tu horario en
@@ -61,16 +73,31 @@ export function Hero({
 
       <div className={styles.heroWindow}>
         <figure className={styles.heroPhoto}>
-          <Image
-            src={heroImage}
-            alt="Sala de tratamiento luminosa con sillón dental y mobiliario blanco."
-            fill
-            priority
-            placeholder="blur"
-            sizes="(min-width: 1024px) 520px, 100vw"
-            className={styles.cover}
-          />
-          <figcaption className={styles.photoTag}>{PHOTO_TAG}</figcaption>
+          {customHero ? (
+            // Foto real del consultorio, cargada por la doctora: sin el rótulo de ilustrativa.
+            <Image
+              src={customHero}
+              alt="Foto del consultorio Renovando Sonrisas."
+              fill
+              priority
+              unoptimized
+              sizes="(min-width: 1024px) 520px, 100vw"
+              className={styles.cover}
+            />
+          ) : (
+            <>
+              <Image
+                src={heroImage}
+                alt="Sala de tratamiento luminosa con sillón dental y mobiliario blanco."
+                fill
+                priority
+                placeholder="blur"
+                sizes="(min-width: 1024px) 520px, 100vw"
+                className={styles.cover}
+              />
+              <figcaption className={styles.photoTag}>{PHOTO_TAG}</figcaption>
+            </>
+          )}
         </figure>
         {depositCents !== null ? (
           <div className={styles.heroTicket}>

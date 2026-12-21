@@ -3,7 +3,7 @@ import Link from 'next/link';
 import styles from '@/app/portal.module.css';
 
 /**
- * Tarjeta tipo boleto de la portada: el anticipo vigente (de la configuración de la clínica)
+ * Tarjeta del anticipo en la portada: el anticipo vigente (de la configuración de la clínica)
  * y el acceso a la reserva. El monto nunca se escribe fijo: sale de `clinic_settings`.
  */
 export function DepositTicket({ depositCents }: { depositCents: number }) {
@@ -20,7 +20,7 @@ export function DepositTicket({ depositCents }: { depositCents: number }) {
         </p>
       </div>
       <div className={styles.ticketBody}>
-        <p className={styles.ticketTitle}>ANTICIPO PARA RESERVAR</p>
+        <p className={styles.ticketTitle}>Aparta tu horario</p>
         <p className={styles.ticketText}>Asegura tu horario para una consulta de 45 minutos.</p>
         <Link className={`${styles.button} ${styles.buttonAccent}`} href="/reservar">
           Reservar cita <span aria-hidden="true">→</span>

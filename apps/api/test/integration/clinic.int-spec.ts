@@ -22,7 +22,9 @@ describe('configuración de la clínica (T-01, PostgreSQL real)', () => {
     await ctx.db.query(
       `UPDATE clinic_settings
        SET consultation_price_cents = 3000, deposit_cents = 1000,
-           payment_qr_ref = NULL, whatsapp_phone = NULL, updated_by = NULL`,
+           payment_qr_ref = NULL, whatsapp_phone = NULL, updated_by = NULL,
+           slogan = NULL, slogan_highlight = NULL,
+           facebook_url = NULL, instagram_url = NULL, tiktok_url = NULL`,
     );
   }
 
@@ -62,6 +64,10 @@ describe('configuración de la clínica (T-01, PostgreSQL real)', () => {
         depositCents: 1000,
         whatsappPhone: null,
         address: null,
+        slogan: null,
+        sloganHighlight: null,
+        socials: { facebook: null, instagram: null, tiktok: null },
+        images: { hero: null, logo: null, icon: null },
       } satisfies PublicClinicInfo);
     });
 
@@ -74,6 +80,10 @@ describe('configuración de la clínica (T-01, PostgreSQL real)', () => {
         'address',
         'consultationPriceCents',
         'depositCents',
+        'images',
+        'slogan',
+        'sloganHighlight',
+        'socials',
         'whatsappPhone',
       ]);
       expect(res.body.whatsappPhone).toBe('+59170000000');

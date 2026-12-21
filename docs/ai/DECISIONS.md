@@ -107,6 +107,13 @@
 - **Reasoning:** el modelo no debe crear citas ni recibir datos personales; un flujo determinista ofrece solo franjas reales y valida todo con el mismo código que la web.
 - **Consequences:** pacientes de WhatsApp con ficha incompleta (la doctora la completa); nombre y celular pasan por Meta; un reinicio pierde el flujo en curso, no la reserva. Recordatorios y cancelar/reprogramar por WhatsApp quedan para otra decisión.
 
+
+## ADR-016 — Marca del portal configurable, con imágenes en la base
+- **Status:** PROPUESTA (2026-12-21; V-37). Falta aprobación del cliente.
+- **Context:** la propietaria pidió que la doctora cambie desde el panel la foto de portada, el logo, el ícono, el eslogan y las redes del portal. Antes eran archivos y textos fijos del repositorio.
+- **Decision:** (1) Imágenes en la tabla `clinic_image` (`bytea`), elegido por la propietaria frente a una carpeta en el servidor o un enlace pegado: sin dependencias nuevas y entra en los respaldos de la base. (2) Tipo decidido por los bytes mágicos (PNG, JPEG, WebP; sin SVG); topes 2 MB / 1 MB / 512 KB, repetidos en la base. (3) `GET /api/v1/clinic/images/:kind` público con `ETag`, `nosniff`, `Content-Security-Policy: default-src 'none'` y caché inmutable cuando la URL trae la versión (16 hex del sha256); el portal lo pide por el mismo origen (`/api` reenviado por Next), así `next/image` no necesita dominios externos (`unoptimized`). (4) Subida `PUT …/admin/clinic-settings/images/:kind` (multipart con el multer que trae `@nestjs/platform-express`) y `DELETE` para volver a la imagen del sitio; auditadas sin los bytes. (5) Eslogan y redes como columnas de `clinic_settings`; redes solo `https://` del dominio de cada red (Facebook, Instagram, TikTok). (6) El ícono sale de `generateMetadata` del layout raíz; los íconos por defecto pasan a `apps/web/public/` (en `src/app/` Next los fijaba sobre los de la configuración).
+- **Reasoning:** pocas imágenes chicas en una clínica de una sola doctora; mantenerlas en la base evita volúmenes y respaldos aparte.
+- **Consequences:** la base crece unos MB; las páginas del portal leen `/clinic` en cada visita (ya lo hacían). Fotos reales: no deben mostrar pacientes. **Aprobar:** cliente.
 ## Registro de cambios
 
 | Fecha | Estado | Autor | Resumen |
@@ -127,3 +134,4 @@
 | 2026-12-16 | ADR-013 asistente con IA en el chat (V-34, PROPUESTA) | Pedido en sesión de Claude Code, plan aprobado por la propietaria (registrado por Claude Code) | Apagado por defecto; herramientas de solo lectura; tarjetas del servidor; reglas antes del modelo; redacción; límites y presupuesto en memoria |
 | 2026-12-18 | ADR-014 bot de WhatsApp (V-35, PROPUESTA) | Pedido de la propietaria en sesión de Claude Code (registrado por Claude Code) | Apagado por defecto; webhook firmado; mismo asistente; enlaces a /reservar; sin reservas ni recordatorios; sin migraciones |
 | 2026-12-21 | ADR-015 reservar desde WhatsApp (V-36, PROPUESTA) | Pedido de la propietaria en sesión de Claude Code (registrado por Claude Code) | Flujo del servidor, no del modelo; mismas reglas que la web; origen `whatsapp`; sin CI/correo/nacimiento por este canal; apagado por defecto |
+| 2026-12-21 | ADR-016 marca del portal configurable (V-37, PROPUESTA) | Pedido de la propietaria en sesión de Claude Code; imágenes en la base y redes elegidas por ella (registrado por Claude Code) | Migración `1765800000000`; tabla `clinic_image`; imágenes por defecto si no hay propias |

@@ -36,6 +36,12 @@ Los campos `?` son opcionales; `PK`/`FK`/`UNIQUE` indican restricciones propuest
 - `id uuid PK` (una sola fila); `consultation_price_cents bigint NOT NULL` (30 Bs = `3000`); `deposit_cents bigint NOT NULL`; `currency char(3) NOT NULL DEFAULT 'BOB'`; `payment_qr_ref varchar?` (referencia a la imagen del QR vigente, nunca la imagen en Git); `whatsapp_phone varchar(16)?` (formato E.164 `+<código><número>`); `address varchar(200)?` (dirección que ve el paciente en el chat; migración `AddClinicAddress1765300000000`; el valor real lo carga el dentista, nunca en Git); `updated_at timestamptz`; `updated_by uuid FK dentist_user?`.
 - `CHECK deposit_cents BETWEEN 1000 AND 3000` (10–30 Bs; antes 10–20, migración `1765600000000`, V-32) y `deposit_cents <= consultation_price_cents`. Cada cambio de anticipo o QR se audita. El saldo se paga en el consultorio el día de la consulta (V-23), sin cobro en sistema.
 
+- Marca del portal (V-37, migración `AddPortalBranding1765800000000`): `slogan varchar(120)?`, `slogan_highlight varchar(60)?`, `facebook_url`, `instagram_url`, `tiktok_url varchar(200)?` con `CHECK` de `https://` (la API además exige el dominio de cada red). Null = texto por defecto o red oculta. Se auditan con el resto de la fila.
+
+### `clinic_image` — imágenes del portal (V-37, PROPUESTA)
+
+- `kind varchar(10) PK` ∈ `hero|logo|icon`; `mime_type` ∈ `image/png|image/jpeg|image/webp` (la API lo decide por los bytes); `bytes bytea NOT NULL`; `size_bytes integer` = `octet_length(bytes)`, tope 2 MB / 1 MB / 512 KB; `sha256 char(64)`; `updated_at`; `updated_by uuid FK dentist_user?`. Sin fila = imagen por defecto del sitio. Auditoría `clinic_image_updated` / `clinic_image_removed` (tipo, tamaño, huella; nunca los bytes). Son imágenes de marca, **no** archivos clínicos.
+
 ### `availability_interval` — horario por fecha (RF-02/14)
 
 - `id uuid PK`; `service_date date NOT NULL`; `starts_local time NOT NULL`; `ends_local time NOT NULL`; `created_by uuid FK dentist_user`; `created_at timestamptz`; `updated_at timestamptz`.

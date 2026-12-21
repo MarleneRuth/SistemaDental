@@ -24,13 +24,20 @@ interface ApiOptions {
  * - Si la respuesta no es 2xx, lanza ApiError con el formato único de errores (ADR-011).
  */
 export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promise<T> {
+  // Un FormData (subida de archivos) se envía tal cual: el navegador pone su Content-Type.
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {
       method: options.method ?? 'GET',
       credentials: 'same-origin',
-      headers: options.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      headers:
+        options.body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+      body: isForm
+        ? (options.body as FormData)
+        : options.body !== undefined
+          ? JSON.stringify(options.body)
+          : undefined,
     });
   } catch {
     throw new ApiError(0, ['No se pudo conectar con el servidor. Revise su conexión.']);

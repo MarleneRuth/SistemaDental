@@ -75,7 +75,7 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 * {

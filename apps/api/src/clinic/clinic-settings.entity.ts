@@ -33,6 +33,22 @@ export class ClinicSettingsRow {
   @Column({ type: 'varchar', length: 200, nullable: true })
   address!: string | null;
 
+  /** Marca del portal (V-37): eslogan y redes; null = no se muestra o texto por defecto. */
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  slogan!: string | null;
+
+  @Column({ name: 'slogan_highlight', type: 'varchar', length: 60, nullable: true })
+  sloganHighlight!: string | null;
+
+  @Column({ name: 'facebook_url', type: 'varchar', length: 200, nullable: true })
+  facebookUrl!: string | null;
+
+  @Column({ name: 'instagram_url', type: 'varchar', length: 200, nullable: true })
+  instagramUrl!: string | null;
+
+  @Column({ name: 'tiktok_url', type: 'varchar', length: 200, nullable: true })
+  tiktokUrl!: string | null;
+
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
   updatedAt!: Date;
 

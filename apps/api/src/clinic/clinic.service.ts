@@ -5,13 +5,16 @@ import {
   DEPOSIT_MIN_CENTS,
   isValidNationalNumber,
   parseE164,
+  type ClinicImageVersions,
   type ClinicSettings,
+  type ClinicSocials,
   type PublicClinicInfo,
 } from '@sistema-dental/contracts';
 import { DataSource, QueryFailedError } from 'typeorm';
 import { AuditService, RequestContext } from '../audit/audit.service';
 import type { UpdateClinicSettingsDto } from './clinic-settings.dto';
 import { ClinicSettingsRow } from './clinic-settings.entity';
+import { ClinicImagesService } from './clinic-images.service';
 
 const DEPOSIT_RANGE = 'El anticipo debe estar entre 10 y 30 Bs.';
 const DEPOSIT_VS_PRICE = 'El anticipo no puede ser mayor que el precio de la consulta.';
@@ -27,7 +30,14 @@ function assertValidWhatsapp(value: string | null): void {
 }
 const PG_CHECK_VIOLATION = '23514';
 
-export function toClinicSettings(row: ClinicSettingsRow): ClinicSettings {
+function socialsOf(row: ClinicSettingsRow): ClinicSocials {
+  return { facebook: row.facebookUrl, instagram: row.instagramUrl, tiktok: row.tiktokUrl };
+}
+
+export function toClinicSettings(
+  row: ClinicSettingsRow,
+  images: ClinicImageVersions,
+): ClinicSettings {
   return {
     consultationPriceCents: row.consultationPriceCents,
     depositCents: row.depositCents,
@@ -35,6 +45,10 @@ export function toClinicSettings(row: ClinicSettingsRow): ClinicSettings {
     paymentQrRef: row.paymentQrRef,
     whatsappPhone: row.whatsappPhone,
     address: row.address,
+    slogan: row.slogan,
+    sloganHighlight: row.sloganHighlight,
+    socials: socialsOf(row),
+    images,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -47,6 +61,9 @@ function auditSnapshot(row: ClinicSettingsRow): Record<string, unknown> {
     paymentQrRef: row.paymentQrRef,
     whatsappPhone: row.whatsappPhone,
     address: row.address,
+    slogan: row.slogan,
+    sloganHighlight: row.sloganHighlight,
+    socials: socialsOf(row),
   };
 }
 
@@ -69,6 +86,7 @@ export class ClinicService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly audit: AuditService,
+    private readonly images: ClinicImagesService,
   ) {}
 
   private async loadRow(): Promise<ClinicSettingsRow> {
@@ -83,17 +101,22 @@ export class ClinicService {
 
   /** Panel: todo, incluida la referencia al QR. */
   async getSettings(): Promise<ClinicSettings> {
-    return toClinicSettings(await this.loadRow());
+    const [row, images] = await Promise.all([this.loadRow(), this.images.versions()]);
+    return toClinicSettings(row, images);
   }
 
   /** Portal público: solo datos mínimos. El QR no se expone aquí. */
   async getPublicInfo(): Promise<PublicClinicInfo> {
-    const row = await this.loadRow();
+    const [row, images] = await Promise.all([this.loadRow(), this.images.versions()]);
     return {
       consultationPriceCents: row.consultationPriceCents,
       depositCents: row.depositCents,
       whatsappPhone: row.whatsappPhone,
       address: row.address,
+      slogan: row.slogan,
+      sloganHighlight: row.sloganHighlight,
+      socials: socialsOf(row),
+      images,
     };
   }
 
@@ -119,6 +142,11 @@ export class ClinicService {
         if (dto.depositCents !== undefined) current.depositCents = dto.depositCents;
         if (dto.paymentQrRef !== undefined) current.paymentQrRef = dto.paymentQrRef;
         if (dto.address !== undefined) current.address = dto.address;
+        if (dto.slogan !== undefined) current.slogan = dto.slogan;
+        if (dto.sloganHighlight !== undefined) current.sloganHighlight = dto.sloganHighlight;
+        if (dto.facebookUrl !== undefined) current.facebookUrl = dto.facebookUrl;
+        if (dto.instagramUrl !== undefined) current.instagramUrl = dto.instagramUrl;
+        if (dto.tiktokUrl !== undefined) current.tiktokUrl = dto.tiktokUrl;
         if (dto.whatsappPhone !== undefined) {
           assertValidWhatsapp(dto.whatsappPhone);
           current.whatsappPhone = dto.whatsappPhone;
@@ -143,7 +171,7 @@ export class ClinicService {
             manager,
           );
         }
-        return toClinicSettings(saved);
+        return toClinicSettings(saved, await this.images.versions());
       });
     } catch (error) {
       if (

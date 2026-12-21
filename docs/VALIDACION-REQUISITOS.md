@@ -213,6 +213,14 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 |---|---|---|---|---|
 | V-36 | ¿Se puede reservar desde WhatsApp? | Sí, apagado por defecto (`WHATSAPP_BOOKING_ENABLED=false`). El **servidor** conduce el flujo paso a paso con listas y botones (tratamiento → nombres → apellidos → ¿menor? → celular del apoderado → día → hora → reserva de 8 min → QR → comprobante); el modelo de IA no reserva ni ve esos datos. Mismas reglas que la web. El paciente nuevo se crea con origen `whatsapp`, **sin CI, correo ni fecha de nacimiento** (la doctora los completa); el celular es el número de WhatsApp. | PROPUESTA | Cambia V-02 (fecha de nacimiento) y V-26 (CI de adultos) **solo para este canal**. Migración del origen. Los datos del paciente pasan por Meta. Ver `apps/api/src/assistant/whatsapp/MODULE.md`, ADR-015. |
 
+### 6.11 Marca del portal configurable (2026-12-21)
+
+**Procedencia:** pedido directo de la propietaria en sesión de Claude Code (2026-12-21: hacer configurable desde el panel la foto de portada, el ícono, el logo, el eslogan, las redes, el anticipo y el teléfono). Imágenes en la base y redes Facebook, Instagram y TikTok: decisiones de la propietaria. Sin confirmación del cliente: PROPUESTA.
+
+| # | Punto | Respuesta | Estado | Impacto |
+|---|---|---|---|---|
+| V-37 | ¿La doctora puede cambiar la marca del portal? | Sí, en Configuración: eslogan (y parte destacada), enlaces de Facebook, Instagram y TikTok, y foto de portada, logo e ícono (PNG/JPG/WebP; 2 MB, 1 MB y 512 KB). Sin valor propio se usa lo del sitio. El anticipo y el WhatsApp ya eran configurables (T-01, V-32). Con foto de portada propia no se muestra el rótulo «IMAGEN ILUSTRATIVA». | PROPUESTA | Migración `1765800000000`; tabla `clinic_image`. Ver `apps/api/src/clinic/MODULE.md`, ADR-016. |
+
 ## 7. Preguntas que siguen abiertas
 
 1. Lista de preguntas Sí/No de la anamnesis (V-31) y si Padre/Madre/Otros son texto libre (hoy) o preguntas.
@@ -224,5 +232,6 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 5. Asistente con IA en el chat (V-34): ¿se activa?; aprobar el texto del aviso, el uso de un proveedor externo (Anthropic) con el texto del paciente, el tope diario de gasto y si RF-10 debe mencionarlo.
 6. Bot de WhatsApp (V-35): ¿se activa?; número del consultorio, quién administra la cuenta de Meta, costo y aviso de privacidad (Meta y proveedor de IA); fases siguientes (reservar desde WhatsApp, recordatorios con plantillas y consentimiento).
 7. Reservar desde WhatsApp (V-36): ¿se acepta reservar sin CI, correo ni fecha de nacimiento por este canal?; ¿quién completa esos datos y cuándo?; aviso de privacidad (nombre y celular pasan por Meta).
+8. Marca del portal (V-37): ¿la doctora usará fotos reales del consultorio en la portada (y quién confirma que no muestran pacientes)?; ¿hacen falta otras redes?
 
 Hasta responderlas, las decisiones correspondientes se marcan `PENDIENTE` o `PROPUESTA` y no se consolidan como contrato.

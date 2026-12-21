@@ -10,7 +10,7 @@ test('existe el layout raíz del App Router', () => {
 });
 
 test('el documento declara idioma español', () => {
-  assert.match(read('src/app/layout.tsx'), /<html lang="es">/);
+  assert.match(read('src/app/layout.tsx'), /<html lang="es"[\s>]/);
 });
 
 test('existe la página de inicio', () => {

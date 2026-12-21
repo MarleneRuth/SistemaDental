@@ -30,7 +30,7 @@
   --pt-focus: #039c9c; /* anillo de foco sobre fondos claros (≥ 3:1) */
   --pt-focus-on-dark: #03b8b6; /* anillo de foco sobre azul marino (4,69:1) */
   --pt-gutter: 16px;
-  --pt-display: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pt-display: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   background: var(--pt-ivory);
   color: var(--pt-ink);
@@ -101,6 +101,9 @@
   display: block;
   height: 60px;
   width: auto;
+  max-width: 220px;
+  object-fit: contain;
+  object-position: left center;
 }
 
 @media (max-width: 599px) {
@@ -134,7 +137,7 @@
 }
 
 /* En secciones de fondo azul pizarra, el foco usa un turquesa claro (≥ 3:1). */
-.ticketStub,
+.ticket,
 .chatHead {
   --pt-focus: var(--pt-focus-on-dark);
 }
@@ -219,57 +222,60 @@
   background: var(--pt-teal);
 }
 
-/* Tarjeta tipo boleto: talón azul con el anticipo y cuerpo blanco con el acceso a reservar. */
+/*
+ * Tarjeta del anticipo (portada). Mismo lenguaje que la tarjeta destacada de tratamientos: azul
+ * marino, esquina inferior izquierda muy redondeada, rótulo pequeño, cifra grande y botón turquesa
+ * claro. Un aro turquesa del logo, muy suave, decora la esquina.
+ */
 .ticket {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
-  max-width: 580px;
+  gap: 18px;
+  max-width: 560px;
   width: 100%;
   margin: 0 auto;
-  border-radius: 24px;
-  background: var(--pt-paper);
-  box-shadow: 0 18px 40px rgb(5 61 90 / 12%);
-  overflow: hidden;
+  padding: 26px 24px 32px;
+  border-radius: 28px 28px 28px 72px;
+  background: var(--pt-pine);
+  color: var(--pt-on-pine);
+  box-shadow: 0 24px 48px rgb(5 61 90 / 22%);
+}
+
+.ticket::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -110px;
+  right: -90px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 24px solid rgb(3 184 182 / 16%);
 }
 
 @media (min-width: 560px) {
   .ticket {
-    grid-template-columns: 215px 1fr;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 28px;
+    padding: 28px 32px 28px 36px;
   }
 }
 
 .ticketStub {
-  position: relative;
   display: grid;
-  align-content: center;
-  gap: 4px;
-  padding: 28px 24px;
-  background: var(--pt-pine);
-  color: var(--pt-on-pine);
+  gap: 6px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgb(255 255 255 / 18%);
 }
 
-/* Muescas del boleto y línea de corte entre talón y cuerpo (solo en escritorio). */
 @media (min-width: 560px) {
   .ticketStub {
-    border-right: 2px dashed rgb(255 255 255 / 35%);
-  }
-
-  .ticketStub::before,
-  .ticketStub::after {
-    content: '';
-    position: absolute;
-    right: -11px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--pt-ivory);
-  }
-
-  .ticketStub::before {
-    top: -10px;
-  }
-
-  .ticketStub::after {
-    bottom: -10px;
+    padding: 0 28px 0 0;
+    border-bottom: 0;
+    border-right: 1px solid rgb(255 255 255 / 18%);
   }
 }
 
@@ -277,7 +283,7 @@
   margin: 0;
   font-size: 0.72rem;
   letter-spacing: 0.16em;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--pt-on-pine-soft);
 }
 
@@ -291,18 +297,19 @@
 }
 
 .ticketCurrency {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   font-weight: 700;
+  color: var(--pt-on-pine-soft);
 }
 
 .ticketWhole {
-  font-size: 4.5rem;
+  font-size: 4rem;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
 
 .ticketFraction {
-  font-size: 1.4rem;
+  font-size: 1.3rem;
   color: var(--pt-on-pine-soft);
 }
 
@@ -310,25 +317,34 @@
   display: grid;
   justify-items: start;
   align-content: center;
-  gap: 12px;
-  padding: 28px 28px 28px 30px;
-}
-
-.ticketBody .button {
-  white-space: nowrap;
+  gap: 10px;
 }
 
 .ticketTitle {
   margin: 0;
-  font-size: 0.78rem;
-  letter-spacing: 0.14em;
+  font-family: var(--pt-display);
+  font-size: 1.2rem;
   font-weight: 700;
-  color: var(--pt-accent);
+  line-height: 1.2;
 }
 
 .ticketText {
-  margin: 0 0 4px;
-  color: var(--pt-body);
+  margin: 0 0 6px;
+  max-width: 34ch;
+  color: rgb(255 255 255 / 86%);
+}
+
+/* Botón turquesa claro, como «Reservar cita» de la tarjeta destacada. */
+.ticketBody .button {
+  white-space: nowrap;
+  background: var(--pt-mint);
+  border-color: var(--pt-mint);
+  color: var(--pt-pine) !important;
+}
+
+.ticketBody .button:hover {
+  background: var(--pt-on-pine);
+  border-color: var(--pt-on-pine);
 }
 
 /* ---------- Secciones ---------- */
@@ -384,6 +400,40 @@
 .footerLogo {
   height: 40px;
   width: auto;
+  max-width: 160px;
+  object-fit: contain;
+}
+
+.socialList {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Botón redondo de cada red: mismo lenguaje que los íconos de la cinta de la portada. */
+.socialLink {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--pt-mint-soft);
+  color: var(--pt-pine);
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.socialLink:hover {
+  background: var(--pt-pine);
+  color: var(--pt-on-pine);
+}
+
+.socialLink:focus-visible {
+  outline: 3px solid var(--pt-focus);
+  outline-offset: 2px;
 }
 
 .footerNav {

@@ -44,6 +44,10 @@ export function fakeServices(): Fakes {
     depositCents: 1000,
     whatsappPhone: '+59170000000',
     address: 'Av. Ficticia 123',
+    slogan: null,
+    sloganHighlight: null,
+    socials: { facebook: null, instagram: null, tiktok: null },
+    images: { hero: null, logo: null, icon: null },
   };
   return {
     calls,
