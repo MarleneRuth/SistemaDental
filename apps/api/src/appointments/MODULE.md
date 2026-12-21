@@ -62,7 +62,7 @@ Citas. Por ahora solo la reserva pública; la agenda del dentista (T-10) y los c
 - El intento fallido se confirma **antes** de lanzar el 404 (si el error se lanzara dentro de la transacción, se desharía el registro).
 - Auditoría `public_lookup_blocked` (actor anónimo) cuando un origen se bloquea, sin datos personales.
 - Los errores de formato (400) no cuentan como intento.
-- Detrás de un proxy, `TRUST_PROXY` debe estar bien configurado: si no, todos los visitantes compartirían un mismo origen.
+- Detrás de un proxy, `TRUST_PROXY` debe estar bien configurado: si no, todos los visitantes compartirían un mismo origen. Con Nginx en el mismo servidor, `TRUST_PROXY=loopback`. Las llamadas que la web hace desde su servidor (`fetchPublic`: `/clinic`, `/treatments`, `GET /appointments/:id`) no traen la IP del visitante, pero ninguna usa límites por origen.
 
 ## Confirmar pago (T-11)
 

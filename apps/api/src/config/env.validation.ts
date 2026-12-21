@@ -1,4 +1,12 @@
 import Joi from 'joi';
+import { isTrustProxyList } from '../common/security-options';
+
+function trustProxyList(value: string): string {
+  if (!isTrustProxyList(value)) {
+    throw new Error('TRUST_PROXY debe ser true, false, un número de saltos o loopback/IPs');
+  }
+  return value;
+}
 
 /** Variables de entorno obligatorias. La API no arranca si falta alguna o es inválida. */
 export const envValidationSchema = Joi.object({
@@ -20,8 +28,23 @@ export const envValidationSchema = Joi.object({
    */
   PUBLIC_BOOKING_MAX_ACTIVE_HOLDS_PER_ORIGIN: Joi.number().integer().min(1).default(3),
   PUBLIC_BOOKING_MAX_PER_DAY_PER_ORIGIN: Joi.number().integer().min(1).default(10),
-  /** true cuando la API corre detrás de Nginx (producción). */
-  TRUST_PROXY: Joi.boolean().default(false),
+  /**
+   * Interfaz donde escucha la API. En producción, 127.0.0.1 por defecto: solo se entra por el
+   * Nginx del mismo servidor. En desarrollo, sin valor, escucha en todas (como `localhost`).
+   */
+  HOST: Joi.when('NODE_ENV', {
+    is: 'production',
+    then: Joi.string().hostname().default('127.0.0.1'),
+    otherwise: Joi.string().hostname().optional(),
+  }),
+  /**
+   * En qué proxies confiar para leer X-Forwarded-For/Proto (ver `parseTrustProxy`):
+   * false (nadie), true (un salto), un número de saltos, o `loopback` / IPs / redes separadas
+   * por coma. Detrás de Nginx en el mismo servidor: `loopback`.
+   */
+  TRUST_PROXY: Joi.alternatives()
+    .try(Joi.boolean(), Joi.number().integer().min(1).max(10), Joi.string().custom(trustProxyList))
+    .default(false),
   /** Cookie de sesión solo por HTTPS. Por defecto: true en producción, false en desarrollo. */
   COOKIE_SECURE: Joi.boolean().optional(),
   /**

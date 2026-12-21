@@ -1,5 +1,29 @@
 # STATUS — Estado vigente
 
+## Actualización 2026-12-21 11:25 (America/La_Paz) — preparación del despliegue: HOST, TRUST_PROXY y PostgreSQL 16
+
+**Procedencia:** Claude Code en `C:\dev\sistema-dental` (Windows 11, Docker Desktop), retomado desde Orca.
+**as_of_sha:** `eb742bf` en `main`, igual a `origin/main` (verificado con `git ls-remote` el 2026-12-21). **Cambios sin versionar:** los de esta sección, más `apps/web/src/types/` (fuera de Git por decisión del propietario).
+
+- **HOST** (`env.validation.ts`, `main.ts`): la API escucha en `HOST`. En producción vale `127.0.0.1` por defecto; en desarrollo, sin valor, escucha en todas las interfaces, como antes.
+- **TRUST_PROXY** (`security-options.ts`, `bootstrap.ts`): además de `true` (un salto, como antes) y `false`, acepta un número de saltos o `loopback` / IPs / redes CIDR. Para el VPS: `loopback`.
+- **Servidor de Eduardo, leído sin cambiar nada (2026-12-21):**
+  - Ofrece **PostgreSQL 16.16**: base `renovando_sonrisas`, cuyo dueño es el usuario `renovando`, con `btree_gist` disponible.
+  - Tiene Node **22.22.2**; el proyecto pide 24.x.
+  - El tope del usuario es de **1,5 GiB** de RAM y **512** procesos.
+  - El Nginx del usuario escucha en 127.0.0.1:8090, toma la IP real con `set_real_ip_from 127.0.0.1` y la manda a Node en `X-Forwarded-For` con `$remote_addr`.
+  - Con eso, migrar a MySQL deja de ser necesario.
+- **Validaciones (2026-12-21):**
+  - `pnpm lint` y `pnpm typecheck`: PASS. Prettier: PASS en los archivos tocados.
+  - `pnpm test`: api **50** (39 + 11 nuevas), web **42** y contracts: PASS.
+  - `pnpm test:integration` contra un contenedor `postgres:16-bookworm` (16.16, puerto 55416, ya borrado): **318/318** PASS, con 18 migraciones, `btree_gist` 1.7, 2 exclusiones y 4 triggers.
+  - Prueba de humo de `dist/main.js` con `HOST=127.0.0.1`: escucha solo en 127.0.0.1, `/health` responde `database: up` y desde la IP de la red local no responde.
+- **NO EJECUTADO:** la integración contra PostgreSQL 17 después de este cambio (no toca SQL), la E2E y la CI. Tampoco se probó la app sobre Node 22.
+- **Decisión del propietario (2026-12-21):** en el VPS se usa **Node 24**, instalado con nvm en el usuario `renovando`, no el Node 22 del sistema.
+- **Autorizaciones:** STAGE autorizado y hecho el 2026-12-21. COMMIT y PUSH: **pendientes**. DEPLOY (incluye instalar Node en el VPS): no autorizado.
+
+---
+
 ## Actualización 2026-12-14 (America/La_Paz) — R-1 versionado y F7 unida a `main`
 
 **Procedencia:** Claude Code en `C:\dev\sistema-dental` (Windows 11).

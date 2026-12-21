@@ -1,5 +1,20 @@
 # HANDOFF — continuidad
 
+## Punto de reanudación 2026-12-21
+
+- Sin versionar: `HOST` y `TRUST_PROXY=loopback` (ver STATUS). Las pruebas pasan, incluida la integración contra PostgreSQL 16.
+- **Acceso al VPS:** `C:\WINDOWS\System32\OpenSSH\ssh.exe -o BatchMode=yes renovando@109.199.96.55`, a través del agente SSH de Windows. La llave tiene contraseña: el propietario la carga con `ssh-add` después de cada reinicio. El `ssh` de Git Bash no usa ese agente. Para mandar scripts, usar `bash -s` por la entrada estándar; PowerShell rompe las comillas. Nunca leer `~/.pgpass`, `~/.my.cnf` ni `.env`.
+- **Trampas para el despliegue:**
+  - Hay que compilar fuera del VPS, porque el tope de **1,5 GiB** no alcanza para `next build`.
+  - Hay que levantar Next con `next start -H 127.0.0.1`.
+  - En `sitio.conf`, mandar `/api/` directo a 3001 y `/` a 3000.
+  - El log de acceso de Nginx guarda `/reserva/:id`.
+- **Siguiente:**
+  1. Autorizar STAGE/COMMIT/PUSH.
+  2. Node 24 con nvm en el VPS (decidido el 2026-12-21; instalarlo necesita autorización).
+  3. Crear el subdominio.
+  4. Autorizar el DEPLOY (TASK-606).
+
 ## Punto de reanudación 2026-12-14
 
 - F7 (CSP, idempotencia, cobertura de rutas, límites y R-1) está en `main` y en `origin/main` por *fast-forward*, sin PR. `apps/web/src/types/images.d.ts` sigue fuera de Git (decisión del propietario).

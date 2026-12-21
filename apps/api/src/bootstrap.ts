@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { originCheckMiddleware } from './common/origin-check';
 import { requestIdMiddleware } from './common/request-id';
-import type { SecurityOptions } from './common/security-options';
+import { expressTrustProxy, type SecurityOptions } from './common/security-options';
 
 export const API_PREFIX = 'api/v1';
 
@@ -17,7 +17,7 @@ export function configureApp(
   app: NestExpressApplication,
   options: SecurityOptions,
 ): NestExpressApplication {
-  app.set('trust proxy', options.trustProxy ? 1 : false);
+  app.set('trust proxy', expressTrustProxy(options.trustProxy));
   app.disable('x-powered-by');
   app.use(requestIdMiddleware);
   app.use(helmet());

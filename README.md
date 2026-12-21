@@ -111,6 +111,8 @@ pnpm db:down
 |---|---|---|
 | `PUBLIC_BOOKING_MAX_ACTIVE_HOLDS_PER_ORIGIN` | `3` | Reservas web sin pagar (franja apartada) a la vez desde una misma conexión. Al pasarlo: 429 |
 | `PUBLIC_BOOKING_MAX_PER_DAY_PER_ORIGIN` | `10` | Reservas web en 24 h desde una misma conexión. Al pasarlo: 429 |
+| `HOST` | `127.0.0.1` en producción; sin valor en desarrollo (todas las interfaces) | Dónde escucha la API. En el servidor debe quedar en `127.0.0.1`: solo se entra por Nginx |
+| `TRUST_PROXY` | `false` | En qué proxies confiar para leer la IP del visitante (`X-Forwarded-For`): `false`, `true` (un salto), un número de saltos, o `loopback` / IPs / redes separadas por coma. Detrás de Nginx en el mismo servidor: `loopback`. Si queda mal, todos los visitantes comparten el mismo origen en los límites |
 
 Valores confirmados por el propietario el 2026-12-06. Las pruebas automáticas los suben solas.
 

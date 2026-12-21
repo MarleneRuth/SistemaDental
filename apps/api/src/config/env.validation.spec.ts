@@ -39,4 +39,22 @@ describe('validación de variables de entorno', () => {
     ).toBeUndefined();
     expect(validate({ ...base, TRUST_PROXY: 'quizas' }).error).toBeDefined();
   });
+
+  it('TRUST_PROXY acepta loopback, IPs, redes y número de saltos', () => {
+    const value = (v: string) => validate({ ...base, TRUST_PROXY: v }).value.TRUST_PROXY;
+    expect(value('loopback')).toBe('loopback');
+    expect(value('loopback, 10.0.0.0/8')).toBe('loopback, 10.0.0.0/8');
+    expect(value('2')).toBe(2);
+    expect(value('true')).toBe(true);
+    expect(validate({ ...base, TRUST_PROXY: '0' }).error).toBeDefined();
+    expect(validate({ ...base, TRUST_PROXY: '10.0.0.0/40' }).error).toBeDefined();
+  });
+
+  it('HOST: 127.0.0.1 por defecto en producción; en desarrollo, sin valor', () => {
+    const prod = { ...base, NODE_ENV: 'production', AUDIT_IP_SALT: 'x'.repeat(32) };
+    expect(validate(prod).value.HOST).toBe('127.0.0.1');
+    expect(validate({ ...prod, HOST: '0.0.0.0' }).value.HOST).toBe('0.0.0.0');
+    expect(validate(base).value.HOST).toBeUndefined();
+    expect(validate({ ...base, HOST: 'no válido' }).error).toBeDefined();
+  });
 });
