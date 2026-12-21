@@ -1,6 +1,20 @@
 # HANDOFF — continuidad
 
-## Punto de reanudación 2026-12-21
+## Punto de reanudación 2026-12-21 (tarde) — desplegado sin SSL
+
+- **En el VPS corre `f60dd3e`** en `/srv/renovando/app/current`, con los servicios `renovando-api` (3001) y `renovando-web` (3000), detrás del Nginx del usuario (8090). Detalle en STATUS.
+- **Mandar scripts al VPS:** desde Git Bash con `/c/WINDOWS/System32/OpenSSH/ssh.exe -o BatchMode=yes renovando 'bash -s' < script.sh`. Desde PowerShell, las comillas y los `\r` rompen los scripts. Alias `renovando` en `~/.ssh/config`.
+- **Salud:** `/api/v1/health`, no `/api/health`. Ojo: devuelve HTTP 200 aunque la base esté `down`.
+- **Release:** `C:\dev\renovando-release\build.sh <sha>` dentro de `node:24-bookworm` y `smoke.sh <sha>` con PG16. Guía: `Claude-Docs\SistemaDental\servidor-y-dominios\release-y-despliegue-sonrisas.html`.
+- **No usar Orca como host SSH en el VPS:** su relay ocupa unos **730 MiB** del tope y sigue corriendo aunque se desconecte.
+- **Siguiente:**
+  1. Eduardo conecta `sonrisas.devsure.dev` con SSL.
+  2. Probar desde internet: `https://sonrisas.devsure.dev/api/v1/health`, una reserva, y que la IP real llegue con `TRUST_PROXY=loopback`.
+  3. El propietario crea la cuenta del dentista.
+  4. Respaldos de la base.
+  5. Versionar los scripts de release (`infra/deploy/`).
+
+## Punto de reanudación 2026-12-21 (mañana, superado)
 
 - Sin versionar: `HOST` y `TRUST_PROXY=loopback` (ver STATUS). Las pruebas pasan, incluida la integración contra PostgreSQL 16.
 - **Acceso al VPS:** `C:\WINDOWS\System32\OpenSSH\ssh.exe -o BatchMode=yes renovando@109.199.96.55`, a través del agente SSH de Windows. La llave tiene contraseña: el propietario la carga con `ssh-add` después de cada reinicio. El `ssh` de Git Bash no usa ese agente. Para mandar scripts, usar `bash -s` por la entrada estándar; PowerShell rompe las comillas. Nunca leer `~/.pgpass`, `~/.my.cnf` ni `.env`.

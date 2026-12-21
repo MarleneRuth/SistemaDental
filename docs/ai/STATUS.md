@@ -1,5 +1,32 @@
 # STATUS — Estado vigente
 
+## Actualización 2026-12-21 15:30 (America/La_Paz) — DEPLOY de `f60dd3e` en el VPS (TASK-606, sin SSL)
+
+**Procedencia:** Claude Code en `C:\dev\sistema-dental`, con SSH al VPS `renovando@109.199.96.55`.
+**as_of_sha:** `f60dd3e` en `main`, igual a `origin/main`. Versión desplegada: `f60dd3e`.
+
+- **Autorización del propietario (2026-12-21):** DEPLOY en **4** pasos: subir el paquete, migrar, crear los servicios y cambiar `sitio.conf`. Hecho.
+- **Subdominio:** `sonrisas.devsure.dev`, registro A a `109.199.96.55`, creado por el propietario con la API de Spaceship. Resuelve en 1.1.1.1 y 8.8.8.8.
+- **Release:**
+  - `git archive` de `f60dd3e`. Se compiló en `node:24-bookworm` con `pnpm build` y `API_URL=http://127.0.0.1:3001`, y se armó con `pnpm deploy --prod --legacy`.
+  - `next.config.ts` se convierte a `next.config.mjs`, porque `next start` no trae TypeScript.
+  - Resultado: `renovando-f60dd3e.tgz` de **101 MB**.
+  - Los scripts `build.sh` y `smoke.sh` están en `C:\dev\renovando-release\`, **fuera del repositorio**.
+- **Prueba de humo del paquete** (contenedor limpio con `postgres:16-bookworm`): **18** migraciones; `/api/v1/health` responde `database: up`; web `/` da **200**; el reenvío `/api/v1/*` de Next funciona; escucha solo en 127.0.0.1. RAM: API **136 MiB**, web **148 MiB**.
+- **VPS:**
+  - **Rutas:** código en `/srv/renovando/app/releases/f60dd3e`, con `current` apuntando ahí; secretos en `shared/api.env` (solo `AUDIT_IP_SALT`, permiso 600, generado en el servidor y nunca mostrado).
+  - **Base de datos:** `DATABASE_URL` sin clave, porque `pg` la toma de `~/.pgpass`. **18** migraciones aplicadas en PG16, con `btree_gist` 1.7 y `uuid-ossp`.
+  - **Servicios** `renovando-api` y `renovando-web` (systemd de usuario, `enable --now`, Node v24.24.0 con ruta completa): activos.
+  - **`sitio.conf`:** `/api/` va a 3001, `/` a 3000, y `/reserva/` tiene `access_log off`. El original quedó en `nginx/sitio.conf.respaldo-20261221`; se validó con `nginx -t` y se recargó.
+  - **Verificación a través de 8090:** `/`, `/reservar`, `/mis-consultas`, `/panel/login`, `/panel` y `/api/v1/treatments` responden **200**. RAM total del usuario: **299 MiB** de 1.536.
+- **Pendiente:**
+  - SSL y ruta 443 → 8090 en el nginx de Eduardo (requiere root): hoy responde con un certificado `CN=invalid`.
+  - El propietario crea la cuenta del dentista con `dist/cli/create-dentist.js`.
+  - Respaldos de la base.
+  - Versionar los scripts de release.
+- **NO EJECUTADO:** prueba desde internet (falta SSL), E2E y CI.
+- **Riesgo:** `pg` avisa que el soporte de `~/.pgpass` desaparece en `pg@9`.
+
 ## Actualización 2026-12-21 11:25 (America/La_Paz) — preparación del despliegue: HOST, TRUST_PROXY y PostgreSQL 16
 
 **Procedencia:** Claude Code en `C:\dev\sistema-dental` (Windows 11, Docker Desktop), retomado desde Orca.
