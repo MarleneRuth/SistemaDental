@@ -41,6 +41,9 @@ export default defineConfig({
         DATABASE_URL: E2E.databaseUrl,
         WEB_ORIGINS: E2E.webUrl,
         COOKIE_SECURE: 'false',
+        // Todas las reservas de la E2E salen de 127.0.0.1: se suben los topes por origen.
+        PUBLIC_BOOKING_MAX_ACTIVE_HOLDS_PER_ORIGIN: '100000',
+        PUBLIC_BOOKING_MAX_PER_DAY_PER_ORIGIN: '100000',
       },
     },
     {

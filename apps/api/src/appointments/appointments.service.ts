@@ -22,6 +22,7 @@ import {
 } from '@sistema-dental/contracts';
 import { DataSource, EntityManager, QueryFailedError } from 'typeorm';
 import { AuditService, RequestContext } from '../audit/audit.service';
+import { IdempotencyService, requestHash } from '../common/idempotency.service';
 import { BookingNotifier } from '../notifications/booking-notifier';
 import {
   PATIENT_CI_CONSTRAINT,
@@ -33,6 +34,7 @@ import {
   violatedConstraint,
 } from '../patients/patients.service';
 import { AppointmentHoldsService, HOLD_EXPIRED_REASON } from './appointment-holds.service';
+import { PublicBookingLimitsService } from './public-booking-limits.service';
 import { BLOCKED, PublicLookupService } from './public-lookup.service';
 import type { Patient } from '../patients/patient.entity';
 import type { CreatePublicBookingDto, SubmitPaymentProofDto } from './booking.dto';
@@ -46,6 +48,13 @@ export interface WhatsappBookingRequest {
 
 type BookOutcome = (PublicBooking & { patientName: string }) | 'blocked' | 'not_found';
 
+/** La respuesta pública de la reserva, sin el nombre del paciente (solo lo usa el aviso). */
+function withoutPatientName(booking: PublicBooking & { patientName: string }): PublicBooking {
+  const copy: Partial<PublicBooking & { patientName: string }> = { ...booking };
+  delete copy.patientName;
+  return copy as PublicBooking;
+}
+
 const NO_TREATMENT = BOOKING_NO_TREATMENT;
 const SLOT_UNAVAILABLE = BOOKING_SLOT_UNAVAILABLE;
 const TOO_MANY_PENDING = `Ya tienes ${MAX_PENDING_APPOINTMENTS_PER_PATIENT} consultas pendientes de pago. Completa o espera a que venzan antes de reservar otra.`;
@@ -58,6 +67,9 @@ const PROOF_ALREADY_SENT =
   'Ya enviaste el comprobante de esta consulta. La doctora lo revisará y la confirmará.';
 const RECEIPT_REUSED =
   'Ese número de comprobante ya fue registrado. Revísalo o escríbenos por WhatsApp.';
+
+const BOOKING_IDEMPOTENCY_SCOPE = 'appointments.create';
+type OnBookingCreated = (manager: EntityManager, booking: PublicBooking) => Promise<void>;
 
 const PG_EXCLUSION_VIOLATION = '23P01';
 const PG_UNIQUE_VIOLATION = '23505';
@@ -76,6 +88,7 @@ function pgCode(error: unknown): string | undefined {
  * 2. la franja es una de las que ofrece `GET /availability/slots` (grilla de 45 min dentro
  *    de un intervalo, desde mañana en La Paz);
  * 3. el paciente se reconoce o se crea, y se bloquea su fila (sus reservas simultáneas se ordenan);
+ *    Antes, el origen (hash de la IP) no debe pasar sus topes (`PublicBookingLimitsService`);
  * 4. máximo 3 pendientes por paciente;
  * 5. se cancelan las reservas vencidas que chocan con la franja (la restricción de la base no
  *    puede usar `now()`), y se inserta. Si dos pacientes piden la misma franja a la vez,
@@ -89,14 +102,54 @@ export class AppointmentsService {
     private readonly patients: PatientsService,
     private readonly holds: AppointmentHoldsService,
     private readonly lookups: PublicLookupService,
+    private readonly bookingLimits: PublicBookingLimitsService,
+    private readonly idempotency: IdempotencyService,
     private readonly notifier: BookingNotifier,
   ) {}
 
+  /**
+   * Con `Idempotency-Key` (la web siempre la manda): un doble envío o un reintento con el mismo
+   * cuerpo recibe la misma reserva en vez de crear otra (F5/F7 · API6). Sin clave, la reserva
+   * funciona igual (clientes viejos); el límite por origen sigue aplicando.
+   */
   async createPublicBooking(
     dto: CreatePublicBookingDto,
     ctx: RequestContext,
+    idempotencyKey?: string,
   ): Promise<PublicBooking> {
-    return this.run(ctx, (manager) => this.book(manager, dto, ctx));
+    if (idempotencyKey === undefined) {
+      return this.createBooking(dto, ctx);
+    }
+    const claim = await this.idempotency.claim(
+      BOOKING_IDEMPOTENCY_SCOPE,
+      idempotencyKey,
+      requestHash(dto),
+    );
+    if (claim.state === 'replay') {
+      return claim.response as unknown as PublicBooking;
+    }
+    try {
+      return await this.createBooking(dto, ctx, (manager, booking) =>
+        this.idempotency.complete(
+          manager,
+          BOOKING_IDEMPOTENCY_SCOPE,
+          idempotencyKey,
+          HttpStatus.CREATED,
+          booking,
+        ),
+      );
+    } catch (error) {
+      await this.idempotency.release(BOOKING_IDEMPOTENCY_SCOPE, idempotencyKey);
+      throw error;
+    }
+  }
+
+  private async createBooking(
+    dto: CreatePublicBookingDto,
+    ctx: RequestContext,
+    onCreated?: OnBookingCreated,
+  ): Promise<PublicBooking> {
+    return this.run(ctx, (manager) => this.book(manager, dto, ctx, onCreated));
   }
 
   /**
@@ -163,6 +216,7 @@ export class AppointmentsService {
     manager: EntityManager,
     dto: CreatePublicBookingDto,
     ctx: RequestContext,
+    onCreated?: OnBookingCreated,
   ): Promise<BookOutcome> {
     // «Ya estoy registrado» comparte el límite de intentos de «Mis consultas» (RF-09): mismo
     // origen, mismo candado y mismo bloqueo.
@@ -171,14 +225,21 @@ export class AppointmentsService {
     if (returning && (await this.lookups.lockAndCheckBlocked(manager, origin))) {
       return 'blocked';
     }
+    // Antes de crear al paciente: un origen que abusa no deja registros basura (F7 · API6).
+    await this.bookingLimits.assertWithinLimits(manager, origin);
 
     try {
-      return await this.insertBooking(manager, dto, ctx, 'web', () =>
+      const created = await this.insertBooking(manager, dto, ctx, 'web', () =>
         this.patients.findOrCreateForBooking(
           manager,
           dto.patient as unknown as BookingPatientRequest,
         ),
       );
+      await this.bookingLimits.record(manager, origin, created.id);
+      // La clave de idempotencia se completa en esta misma transacción, con la respuesta SIN el
+      // nombre del paciente (solo lo usa el aviso a la doctora).
+      await onCreated?.(manager, withoutPatientName(created));
+      return created;
     } catch (error) {
       if (
         returning &&

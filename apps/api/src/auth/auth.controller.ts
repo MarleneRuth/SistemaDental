@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpException,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SESSION_MAX_HOURS, type AuthUserResponse } from '@sistema-dental/contracts';
 import type { CookieOptions, Request, Response } from 'express';
@@ -70,7 +80,21 @@ export class AuthController {
     @CurrentAuth() auth: AuthContext,
     @Body() dto: ChangePasswordDto,
     @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    await this.auth.changePassword(auth, dto.currentPassword, dto.newPassword, requestContext(req));
+    try {
+      await this.auth.changePassword(
+        auth,
+        dto.currentPassword,
+        dto.newPassword,
+        requestContext(req),
+      );
+    } catch (error) {
+      // Al llegar al tope la cuenta queda bloqueada y la sesión cerrada: se borra la cookie.
+      if (error instanceof HttpException && error.getStatus() === HttpStatus.TOO_MANY_REQUESTS) {
+        res.clearCookie(SESSION_COOKIE, { ...this.cookieOptions, maxAge: undefined });
+      }
+      throw error;
+    }
   }
 }

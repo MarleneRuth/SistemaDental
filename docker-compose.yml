@@ -1,4 +1,8 @@
 # Base de datos local para desarrollo y pruebas (B-02). Solo datos inventados.
+# `name:` fijo: sin él Compose usa el nombre de la carpeta como proyecto, y otra copia en una
+# carpeta con el mismo nombre compartiría red y volumen (su `down -v` borraría esta base).
+# Coincide con el nombre que ya se usaba, así el volumen `sistema-dental_postgres-data` se conserva.
+name: sistema-dental
 services:
   postgres:
     image: postgres:17-bookworm

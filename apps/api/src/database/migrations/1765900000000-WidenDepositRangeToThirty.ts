@@ -5,8 +5,8 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * 2026-12-14; cambia V-06). Sigue rigiendo `deposit_cents <= consultation_price_cents`.
  * No cambia el valor guardado: el anticipo lo fija el dentista desde el panel.
  */
-export class WidenDepositRangeToThirty1765600000000 implements MigrationInterface {
-  name = 'WidenDepositRangeToThirty1765600000000';
+export class WidenDepositRangeToThirty1765900000000 implements MigrationInterface {
+  name = 'WidenDepositRangeToThirty1765900000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

@@ -2,7 +2,7 @@ import { Column, Entity, PrimaryColumn } from 'typeorm';
 import type { ClinicImageKind, ClinicImageMimeType } from '@sistema-dental/contracts';
 
 /**
- * Imagen propia del portal (V-37, migración `AddPortalBranding1765800000000`): portada, logo o
+ * Imagen propia del portal (V-37, migración `AddPortalBranding1766100000000`): portada, logo o
  * ícono. Sin fila, el portal usa la imagen por defecto del sitio.
  */
 @Entity({ name: 'clinic_image' })

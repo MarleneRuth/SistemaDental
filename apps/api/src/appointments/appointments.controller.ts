@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+} from '@nestjs/common';
 import type {
   PaymentProofReceived,
   PublicAppointmentSummary,
@@ -23,8 +33,16 @@ export class PublicAppointmentsController {
   @Public()
   @Post()
   @HttpCode(201)
-  book(@Body() dto: CreatePublicBookingDto, @Req() req: Request): Promise<PublicBooking> {
-    return this.appointments.createPublicBooking(dto, { requestId: getRequestId(req), ip: req.ip });
+  book(
+    @Body() dto: CreatePublicBookingDto,
+    @Req() req: Request,
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ): Promise<PublicBooking> {
+    return this.appointments.createPublicBooking(
+      dto,
+      { requestId: getRequestId(req), ip: req.ip },
+      idempotencyKey,
+    );
   }
 
   /** «Mis consultas»: nombre + celular; con límite de intentos fallidos. */

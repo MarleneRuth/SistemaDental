@@ -5,8 +5,8 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * Al revertir, esas filas pasan a `web` (el canal público más cercano) para que el CHECK anterior
  * vuelva a aplicar; no se borra nada.
  */
-export class AllowWhatsappOrigin1765700000000 implements MigrationInterface {
-  name = 'AllowWhatsappOrigin1765700000000';
+export class AllowWhatsappOrigin1766000000000 implements MigrationInterface {
+  name = 'AllowWhatsappOrigin1766000000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     for (const table of ['patient', 'appointment']) {

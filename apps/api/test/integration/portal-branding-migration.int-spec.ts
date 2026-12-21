@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { buildDataSourceOptions } from '../../src/database/data-source-options';
-import { AddPortalBranding1765800000000 as Migration } from '../../src/database/migrations/1765800000000-AddPortalBranding';
+import { AddPortalBranding1766100000000 as Migration } from '../../src/database/migrations/1766100000000-AddPortalBranding';
 import { resetTestDatabase, testDatabaseUrl } from './test-database';
 
 /** La migración de la marca del portal (V-37) se aplica, se revierte y se vuelve a aplicar. */
@@ -24,7 +24,7 @@ describe('migración AddPortalBranding (PostgreSQL real)', () => {
     const migrationsDir = join(__dirname, '..', '..', 'src', 'database', 'migrations');
     ds = new DataSource({
       ...buildDataSourceOptions(testDatabaseUrl()),
-      migrations: [join(migrationsDir, '1764*.ts'), join(migrationsDir, '1765*.ts')],
+      migrations: [join(migrationsDir, '17*.ts')],
     });
     await ds.initialize();
     await ds.runMigrations({ transaction: 'each' });

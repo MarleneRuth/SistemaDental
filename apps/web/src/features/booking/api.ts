@@ -12,8 +12,13 @@ export const bookingApi = {
   slots: (date: string) => apiFetch<AvailableSlotsResponse>(`/availability/slots?date=${date}`),
   days: (from: string, to: string) =>
     apiFetch<AvailableDaysResponse>(`/availability/days?from=${from}&to=${to}`),
-  book: (body: CreatePublicBookingRequest) =>
-    apiFetch<PublicBooking>('/appointments', { method: 'POST', body }),
+  /** `idempotencyKey`: la misma clave en un reintento devuelve la misma reserva (no crea otra). */
+  book: (body: CreatePublicBookingRequest, idempotencyKey: string) =>
+    apiFetch<PublicBooking>('/appointments', {
+      method: 'POST',
+      body,
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
   sendProof: (appointmentId: string, receiptNumber: string) =>
     apiFetch<PaymentProofReceived>(`/appointments/${appointmentId}/payment-proof`, {
       method: 'POST',

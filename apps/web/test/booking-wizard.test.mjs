@@ -103,3 +103,11 @@ test('cada error de la reserva vuelve al paso que corresponde', () => {
   assert.equal(stepForBookingError(429, ['Demasiados intentos.']), 'datos');
   assert.equal(stepForBookingError(0, ['No se pudo conectar con el servidor.']), 'horario');
 });
+
+test('la clave de idempotencia tiene 128 bits en hexadecimal y cambia en cada llamada', async () => {
+  const { newIdempotencyKey } = await import('../src/features/booking/idempotency.ts');
+  const a = newIdempotencyKey();
+  const b = newIdempotencyKey();
+  assert.match(a, /^[0-9a-f]{32}$/);
+  assert.notEqual(a, b);
+});

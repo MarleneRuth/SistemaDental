@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { DataSource, type QueryRunner } from 'typeorm';
 import { buildDataSourceOptions } from '../../src/database/data-source-options';
-import { WidenDepositRangeToThirty1765600000000 as Migration } from '../../src/database/migrations/1765600000000-WidenDepositRangeToThirty';
+import { WidenDepositRangeToThirty1765900000000 as Migration } from '../../src/database/migrations/1765900000000-WidenDepositRangeToThirty';
 import { resetTestDatabase, testDatabaseUrl } from './test-database';
 
 /**
@@ -39,7 +39,7 @@ describe('migración WidenDepositRangeToThirty (PostgreSQL real)', () => {
     await resetTestDatabase();
     ds = new DataSource({
       ...buildDataSourceOptions(testDatabaseUrl()),
-      migrations: [join(migrationsDir, '1764*.ts'), join(migrationsDir, '1765*.ts')],
+      migrations: [join(migrationsDir, '17*.ts')],
     });
     await ds.initialize();
     await ds.runMigrations({ transaction: 'each' });

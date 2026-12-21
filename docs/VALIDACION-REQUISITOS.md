@@ -179,7 +179,7 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 
 | # | Punto | Respuesta | Estado | Impacto |
 |---|---|---|---|---|
-| V-32 | ¿Anticipo de 30 Bs? (V-06 fijaba 10–20 Bs) | El rango pasa a 10–30 Bs; sigue sin poder superar el precio de la consulta. Con 30 Bs el anticipo cubre toda la consulta y no queda saldo en el consultorio (V-23). | PROPUESTA | `DEPOSIT_MAX_CENTS = 3000`; migración `1765600000000-WidenDepositRangeToThirty`; mensaje «entre 10 y 30 Bs» |
+| V-32 | ¿Anticipo de 30 Bs? (V-06 fijaba 10–20 Bs) | El rango pasa a 10–30 Bs; sigue sin poder superar el precio de la consulta. Con 30 Bs el anticipo cubre toda la consulta y no queda saldo en el consultorio (V-23). | PROPUESTA | `DEPOSIT_MAX_CENTS = 3000`; migración `1765900000000-WidenDepositRangeToThirty`; mensaje «entre 10 y 30 Bs» |
 
 ### 6.7 Aviso de reservas por Telegram (2026-12-14)
 
@@ -219,7 +219,7 @@ Todos los valores de esta tabla quedaron **aprobados por el cliente** el 2026-11
 
 | # | Punto | Respuesta | Estado | Impacto |
 |---|---|---|---|---|
-| V-37 | ¿La doctora puede cambiar la marca del portal? | Sí, en Configuración: eslogan (y parte destacada), enlaces de Facebook, Instagram y TikTok, y foto de portada, logo e ícono (PNG/JPG/WebP; 2 MB, 1 MB y 512 KB). Sin valor propio se usa lo del sitio. El anticipo y el WhatsApp ya eran configurables (T-01, V-32). Con foto de portada propia no se muestra el rótulo «IMAGEN ILUSTRATIVA». | PROPUESTA | Migración `1765800000000`; tabla `clinic_image`. Ver `apps/api/src/clinic/MODULE.md`, ADR-016. |
+| V-37 | ¿La doctora puede cambiar la marca del portal? | Sí, en Configuración: eslogan (y parte destacada), enlaces de Facebook, Instagram y TikTok, y foto de portada, logo e ícono (PNG/JPG/WebP; 2 MB, 1 MB y 512 KB). Sin valor propio se usa lo del sitio. El anticipo y el WhatsApp ya eran configurables (T-01, V-32). Con foto de portada propia no se muestra el rótulo «IMAGEN ILUSTRATIVA». | PROPUESTA | Migración `1766100000000`; tabla `clinic_image`. Ver `apps/api/src/clinic/MODULE.md`, ADR-016. |
 
 ## 7. Preguntas que siguen abiertas
 

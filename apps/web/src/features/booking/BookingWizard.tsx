@@ -17,6 +17,7 @@ import styles from '@/app/portal.module.css';
 import { PhoneInput } from '@/components/PhoneInput';
 import { ApiError } from '@/lib/api-client';
 import { bookingApi } from './api';
+import { newIdempotencyKey } from './idempotency';
 import { DayPicker } from './DayPicker';
 import { BookingStepper } from './BookingStepper';
 import { BOOKING_STEPS, stepForBookingError, type BookingStep } from './steps';
@@ -78,6 +79,11 @@ export function BookingWizard({
   const [errors, setErrors] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const firstRender = useRef(true);
+  /**
+   * Clave de idempotencia de la reserva: se reutiliza mientras el cuerpo no cambie, así un
+   * reintento (mala señal, doble envío) devuelve la misma reserva en vez de crear otra.
+   */
+  const idempotency = useRef<{ body: string; key: string } | null>(null);
 
   const showGuardian =
     registered === 'no' && birthDate !== '' && isMinorOn(birthDate, todayInClinicTimeZone());
@@ -185,7 +191,12 @@ export function BookingWizard({
     setSending(true);
     setErrors([]);
     try {
-      const booking = await bookingApi.book({ treatmentId, startsAt, patient: patientFromForm() });
+      const body = { treatmentId, startsAt, patient: patientFromForm() };
+      const serialized = JSON.stringify(body);
+      if (idempotency.current?.body !== serialized) {
+        idempotency.current = { body: serialized, key: newIdempotencyKey() };
+      }
+      const booking = await bookingApi.book(body, idempotency.current.key);
       // El pago se hace en la página de la reserva: si el teléfono cierra o recarga la pestaña,
       // el enlace sigue llevando al QR, al contador y al comprobante.
       // El botón queda deshabilitado mientras cambia la página (evita reservar dos veces).

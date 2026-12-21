@@ -12,7 +12,10 @@ async function main(): Promise<void> {
   const config = app.get(ConfigService);
   configureApp(app, securityOptionsFromConfig(config));
   app.enableShutdownHooks();
-  await app.listen(config.getOrThrow<number>('PORT'));
+  const port = config.getOrThrow<number>('PORT');
+  const host = config.get<string>('HOST');
+  // Con HOST (127.0.0.1 en producción) la API no se ve fuera del servidor; sin él, todas las interfaces.
+  await (host ? app.listen(port, host) : app.listen(port));
 }
 
 void main();

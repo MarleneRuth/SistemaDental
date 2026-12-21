@@ -34,9 +34,9 @@ Los campos `?` son opcionales; `PK`/`FK`/`UNIQUE` indican restricciones propuest
 ### `clinic_settings` — configuración única de la clínica (RF-07/15, V-06)
 
 - `id uuid PK` (una sola fila); `consultation_price_cents bigint NOT NULL` (30 Bs = `3000`); `deposit_cents bigint NOT NULL`; `currency char(3) NOT NULL DEFAULT 'BOB'`; `payment_qr_ref varchar?` (referencia a la imagen del QR vigente, nunca la imagen en Git); `whatsapp_phone varchar(16)?` (formato E.164 `+<código><número>`); `address varchar(200)?` (dirección que ve el paciente en el chat; migración `AddClinicAddress1765300000000`; el valor real lo carga el dentista, nunca en Git); `updated_at timestamptz`; `updated_by uuid FK dentist_user?`.
-- `CHECK deposit_cents BETWEEN 1000 AND 3000` (10–30 Bs; antes 10–20, migración `1765600000000`, V-32) y `deposit_cents <= consultation_price_cents`. Cada cambio de anticipo o QR se audita. El saldo se paga en el consultorio el día de la consulta (V-23), sin cobro en sistema.
+- `CHECK deposit_cents BETWEEN 1000 AND 3000` (10–30 Bs; antes 10–20, migración `1765900000000`, V-32) y `deposit_cents <= consultation_price_cents`. Cada cambio de anticipo o QR se audita. El saldo se paga en el consultorio el día de la consulta (V-23), sin cobro en sistema.
 
-- Marca del portal (V-37, migración `AddPortalBranding1765800000000`): `slogan varchar(120)?`, `slogan_highlight varchar(60)?`, `facebook_url`, `instagram_url`, `tiktok_url varchar(200)?` con `CHECK` de `https://` (la API además exige el dominio de cada red). Null = texto por defecto o red oculta. Se auditan con el resto de la fila.
+- Marca del portal (V-37, migración `AddPortalBranding1766100000000`): `slogan varchar(120)?`, `slogan_highlight varchar(60)?`, `facebook_url`, `instagram_url`, `tiktok_url varchar(200)?` con `CHECK` de `https://` (la API además exige el dominio de cada red). Null = texto por defecto o red oculta. Se auditan con el resto de la fila.
 
 ### `clinic_image` — imágenes del portal (V-37, PROPUESTA)
 
@@ -49,7 +49,7 @@ Los campos `?` son opcionales; `PK`/`FK`/`UNIQUE` indican restricciones propuest
 
 ### `appointment` — agenda y estado de vida (RF-02/04/05/06/16–20/26)
 
-- `id uuid PK`; `patient_id uuid FK patient NOT NULL`; `treatment_id uuid FK treatment NOT NULL`; `starts_at timestamptz NOT NULL`; `ends_at timestamptz NOT NULL`; `status appointment_status NOT NULL`; `deposit_cents bigint NOT NULL` (snapshot); `diagnosis text?`; `cost_cents bigint?`; `currency char(3) NOT NULL DEFAULT 'BOB'` (aplica a `deposit_cents` y `cost_cents`); `refunded enum('yes','no','not_applicable')?` (el anticipo no se devuelve, V-15: no usar `yes` salvo nueva decisión); `cancel_reason text?`; `origin enum('web','dentist','whatsapp')` (V-36, migración `1765700000000`); `hold_expires_at timestamptz?` (reserva web: `created_at + 8 min`, V-21); `created_at timestamptz`; `updated_at timestamptz`; `completed_at timestamptz?`; `completed_by uuid FK dentist_user?`; `canceled_at timestamptz?`; `canceled_by uuid FK dentist_user?`.
+- `id uuid PK`; `patient_id uuid FK patient NOT NULL`; `treatment_id uuid FK treatment NOT NULL`; `starts_at timestamptz NOT NULL`; `ends_at timestamptz NOT NULL`; `status appointment_status NOT NULL`; `deposit_cents bigint NOT NULL` (snapshot); `diagnosis text?`; `cost_cents bigint?`; `currency char(3) NOT NULL DEFAULT 'BOB'` (aplica a `deposit_cents` y `cost_cents`); `refunded enum('yes','no','not_applicable')?` (el anticipo no se devuelve, V-15: no usar `yes` salvo nueva decisión); `cancel_reason text?`; `origin enum('web','dentist','whatsapp')` (V-36, migración `1766000000000`); `hold_expires_at timestamptz?` (reserva web: `created_at + 8 min`, V-21); `created_at timestamptz`; `updated_at timestamptz`; `completed_at timestamptz?`; `completed_by uuid FK dentist_user?`; `canceled_at timestamptz?`; `canceled_by uuid FK dentist_user?`.
 - `ends_at = starts_at + interval '45 minutes'` (franja fija, V-20); inicios alineados a la grilla de **45 min** dentro del intervalo; `starts_at` desde el día siguiente en La Paz (V-05); costo no negativo, estado terminal inmutable. Indexar `(starts_at,status)` y `(patient_id,starts_at)`. `deposit_cents` es snapshot de `clinic_settings` al crear la cita y **no** se recalcula si el dentista cambia el anticipo.
 - **Integridad crítica:** impedir superposición entre citas que ocupan franja (`por_pagar` vigente, `confirmada`, `completada` y `no_asistio`; V-09, V-21) por restricción transaccional en PostgreSQL (p. ej. índice GiST/exclusion constraint `tstzrange(starts_at,ends_at,'[)')` `WITH &&` `WHERE status IN ('por_pagar','confirmada','completada','no_asistio')` y extensión `btree_gist` si necesaria). Los literales del predicado deben coincidir exactamente con los valores almacenados del enum `appointment_status`. Validación UX previa **no sustituye** la restricción de BD. Como la restricción no puede depender de `now()`, la transacción que crea una reserva primero cancela las `por_pagar` vencidas (sin comprobante y `hold_expires_at < now()`) que choquen con la franja, y luego inserta; el job de caducidad hace lo mismo en segundo plano.
 - Contar 3 pendientes por paciente **transaccionalmente** al crear (evitar condición de carrera).
@@ -103,6 +103,22 @@ Los campos `?` son opcionales; `PK`/`FK`/`UNIQUE` indican restricciones propuest
 
 - `id uuid PK`; `origin_hash varchar NOT NULL`; `attempted_at timestamptz`; `successful boolean`; `blocked_until timestamptz?`.
 - Propuesta de almacenamiento temporal con retención mínima, sin datos identificables en claro; rate limiting distribuido (Redis o BD), según despliegue. Regla: 5 fallos en 10 minutos → 15 minutos de bloqueo.
+
+### `public_booking_origin` — límite de reservas web por origen (F7 · API6, C-02) 🆕 2026-12-06
+
+- `appointment_id uuid PK FK appointment ON DELETE CASCADE`; `origin_hash varchar(64) NOT NULL` (HMAC de la IP con `AUDIT_IP_SALT`, nunca la IP); `created_at timestamptz DEFAULT now()`. Índices `(origin_hash, created_at)` y `(created_at)`.
+- Migración `1765600000000-CreatePublicBookingOrigin`. Cada reserva web registra su origen en la misma transacción. Regla (confirmados por el propietario el 2026-12-06): máximo 3 reservas `por_pagar` sin comprobante y con plazo vigente a la vez, y 10 reservas en 24 h, por origen → 429. Configurable con `PUBLIC_BOOKING_MAX_ACTIVE_HOLDS_PER_ORIGIN` y `PUBLIC_BOOKING_MAX_PER_DAY_PER_ORIGIN`. Las filas de más de 48 h se borran al registrar reservas nuevas.
+
+### `idempotency_key` — idempotencia de los POST públicos (F5/F7 · API6) 🆕 2026-12-06
+
+- PK `(scope varchar(40), key varchar(128))`; `request_hash char(64)` (SHA-256 del cuerpo en JSON canónico, nunca el cuerpo); `status_code int?`; `response jsonb?` (la respuesta pública, sin datos del paciente); `created_at`; `expires_at timestamptz` con índice.
+- Migración `1765700000000-CreateIdempotencyKey`. Uso: `POST /appointments` con cabecera `Idempotency-Key` (scope `appointments.create`). La clave se reclama fuera de la transacción y se completa dentro de la que crea la cita; si falla, se libera. Vence a las 24 h y se borran todas las vencidas al reclamar una nueva.
+
+### `login_origin_failure` y `dentist_known_origin` — R-1 de F7 🆕 2026-12-07
+
+- `login_origin_failure`: `id uuid PK`; `origin_hash varchar(64)` (HMAC de la IP); `attempted_at timestamptz`. Diez fallos de login en 15 min desde un origen lo bloquean (429). Retención de 24 h.
+- `dentist_known_origin`: PK `(user_id FK dentist_user ON DELETE CASCADE, origin_hash)`; `last_success_at`. Desde estos orígenes (éxito en los últimos 30 días) no se aplica el bloqueo de la cuenta. Se borran si la cuenta se bloquea desde el cambio de contraseña.
+- Migración `1765800000000-LoginOriginProtection`.
 
 ## Relaciones principales (modelo tentativo)
 

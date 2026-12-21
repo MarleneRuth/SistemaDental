@@ -8,8 +8,8 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * cargue los bytes. Sin fila = se usa la imagen por defecto del sitio. Topes de tamaño y tipos
  * también en la base.
  */
-export class AddPortalBranding1765800000000 implements MigrationInterface {
-  name = 'AddPortalBranding1765800000000';
+export class AddPortalBranding1766100000000 implements MigrationInterface {
+  name = 'AddPortalBranding1766100000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

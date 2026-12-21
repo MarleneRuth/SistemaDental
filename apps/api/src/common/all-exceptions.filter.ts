@@ -11,6 +11,16 @@ import type { Request, Response } from 'express';
 import { STATUS_CODES } from 'node:http';
 import { getRequestId } from './request-id';
 
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
+/**
+ * Ruta para el log sin UUID (F7 · API8): el id de una reserva es la llave de su página pública
+ * (`/reserva/:id`), y un log no debe guardar llaves. El `requestId` sigue sirviendo para cruzar.
+ */
+export function redactPath(path: string): string {
+  return path.replace(UUID, ':uuid');
+}
+
 /**
  * Respuesta de error uniforme y sin detalles internos (B-03).
  * - Errores HTTP esperados (400, 401, 403, 404…): mensaje propio de la excepción.
@@ -44,7 +54,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (status >= 500) {
       const detail = exception instanceof Error ? exception.stack : String(exception);
-      this.logger.error(`${req.method} ${req.path} → ${status} [${requestId}]`, detail);
+      this.logger.error(`${req.method} ${redactPath(req.path)} → ${status} [${requestId}]`, detail);
       message = 'Error interno. Intente nuevamente más tarde.';
     }
 

@@ -30,6 +30,11 @@ class TestController {
     throw new Error('detalle interno secreto');
   }
 
+  @Get('boom/:id')
+  boomWithId(): never {
+    throw new Error('falla con un id en la ruta');
+  }
+
   @Get('forbidden')
   forbidden(): never {
     throw new ForbiddenException('Sin permiso.');
@@ -138,6 +143,15 @@ describe('seguridad HTTP base (B-03)', () => {
       const logged = JSON.stringify(logSpy.mock.calls);
       expect(logged).toContain('GET /api/v1/test/boom');
       expect(logged).not.toContain('token-secreto');
+    });
+
+    it('el log no incluye UUID de la ruta: el id de una reserva es la llave de su página (F7 · API8)', async () => {
+      logSpy.mockClear();
+      const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+      await http().get(`/api/v1/test/boom/${id}`).expect(500);
+      const logged = JSON.stringify(logSpy.mock.calls);
+      expect(logged).toContain('GET /api/v1/test/boom/:uuid');
+      expect(logged).not.toContain(id);
     });
 
     it('una ruta inexistente responde 404 con la forma estándar', async () => {

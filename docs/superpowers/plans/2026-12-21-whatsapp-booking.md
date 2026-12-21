@@ -34,7 +34,7 @@
 ### Task 1: Migration — allow `whatsapp` origin
 
 **Files:**
-- Create: `apps/api/src/database/migrations/1765700000000-AllowWhatsappOrigin.ts`
+- Create: `apps/api/src/database/migrations/1766000000000-AllowWhatsappOrigin.ts`
 - Modify: `apps/api/src/patients/patient.entity.ts` (`origin: 'web' | 'dentist' | 'whatsapp'`)
 - Test: `apps/api/test/integration/whatsapp-origin-migration.int-spec.ts`
 

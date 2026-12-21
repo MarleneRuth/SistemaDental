@@ -11,6 +11,8 @@ import { BookingNotifier, TelegramBookingNotifier } from '../notifications/booki
 import { AppointmentActionsService } from './appointment-actions.service';
 import { AppointmentHoldsService } from './appointment-holds.service';
 import { AppointmentsService } from './appointments.service';
+import { IdempotencyService } from '../common/idempotency.service';
+import { PublicBookingLimitsService } from './public-booking-limits.service';
 import { PublicLookupService } from './public-lookup.service';
 
 @Module({
@@ -19,6 +21,8 @@ import { PublicLookupService } from './public-lookup.service';
   providers: [
     AppointmentsService,
     PublicLookupService,
+    PublicBookingLimitsService,
+    IdempotencyService,
     AgendaService,
     AppointmentActionsService,
     AppointmentHoldsService,

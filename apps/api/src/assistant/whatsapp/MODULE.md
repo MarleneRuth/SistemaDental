@@ -1,7 +1,7 @@
 # Módulo `whatsapp` — bot de WhatsApp del asistente (V-35, PROPUESTA)
 
 **Estado:** prototipo **apagado por defecto**, pendiente de aprobación del cliente (`docs/VALIDACION-REQUISITOS.md` §6.9, ADR-014). Fase 1: el bot responde con el asistente y manda enlaces a `/reservar`. **Fase 2 (V-36, PROPUESTA, `WHATSAPP_BOOKING_ENABLED=true`):** el paciente reserva y manda el comprobante en el chat (ver «Reservar desde WhatsApp»). No manda recordatorios ni plantillas a pacientes.
-**Tablas:** ninguna propia. La fase 2 usa `patient` y `appointment` con origen `whatsapp` (migración `1765700000000`).
+**Tablas:** ninguna propia. La fase 2 usa `patient` y `appointment` con origen `whatsapp` (migración `1766000000000`).
 
 ## Encendido y apagado
 

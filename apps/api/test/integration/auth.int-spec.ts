@@ -9,6 +9,7 @@ import {
 } from '@sistema-dental/contracts';
 import request from 'supertest';
 import type { DataSource } from 'typeorm';
+import { LOGIN_ORIGIN_MAX_FAILURES } from '../../src/auth/auth.service';
 import { createTestDataSource, resetTestDatabase, testDatabaseUrl } from './test-database';
 
 const WEB = 'http://localhost:3000';
@@ -101,6 +102,9 @@ describe('autenticación del dentista (B-04, PostgreSQL real)', () => {
 
   beforeEach(async () => {
     await db.query('DELETE FROM auth_session');
+    // Todas las pruebas salen de 127.0.0.1: se limpia lo que el login guarda por origen (R-1).
+    await db.query('DELETE FROM login_origin_failure');
+    await db.query('DELETE FROM dentist_known_origin');
     userId = await createDentist(false);
   });
 
@@ -209,6 +213,27 @@ describe('autenticación del dentista (B-04, PostgreSQL real)', () => {
       expect(row.revoked_at).not.toBeNull();
     });
 
+    it('al iniciar sesión borra las sesiones vencidas o cerradas hace más de 30 días (F7 · API4)', async () => {
+      const old = `now() - interval '31 days'`;
+      const recent = `now() - interval '1 day'`;
+      await db.query(
+        `INSERT INTO auth_session (user_id, secret_hash, last_activity_at, expires_at, revoked_at)
+         VALUES ($1, repeat('a', 64), ${old}, ${old}, NULL),
+                ($1, repeat('b', 64), ${old}, now() + interval '1 hour', ${old}),
+                ($1, repeat('c', 64), ${recent}, ${recent}, ${recent})`,
+        [userId],
+      );
+      await login().expect(200);
+      const rows: { secret_hash: string }[] = await db.query(
+        'SELECT secret_hash FROM auth_session ORDER BY secret_hash',
+      );
+      // Quedan la reciente (c…) y la recién creada; las dos viejas se borraron.
+      expect(rows).toHaveLength(2);
+      expect(rows.some((r) => r.secret_hash.startsWith('aaaa'))).toBe(false);
+      expect(rows.some((r) => r.secret_hash.startsWith('bbbb'))).toBe(false);
+      expect(rows.some((r) => r.secret_hash.startsWith('cccc'))).toBe(true);
+    });
+
     it('no guarda el secreto de la sesión en claro', async () => {
       const cookie = sessionCookie(await login().expect(200));
       const secret = cookie.split('.')[1]!;
@@ -258,6 +283,119 @@ describe('autenticación del dentista (B-04, PostgreSQL real)', () => {
       await http().get('/api/v1/test-protegida').set('Cookie', cookie).expect(200);
       await http().get('/api/v1/auth/me').set('Cookie', other).expect(401);
       await login(USERNAME, 'nueva-clave-segura-2026').expect(200);
+    });
+  });
+
+  describe('tope de intentos al cambiar la contraseña (F7 · API2)', () => {
+    function change(cookie: string, currentPassword: string) {
+      return http()
+        .post('/api/v1/auth/change-password')
+        .set('Origin', WEB)
+        .set('Cookie', cookie)
+        .send({ currentPassword, newPassword: 'otra-clave-muy-larga-2026' });
+    }
+
+    it(`tras ${LOGIN_MAX_FAILED_ATTEMPTS} fallos bloquea la cuenta y cierra TODAS las sesiones, incluida la propia`, async () => {
+      const other = sessionCookie(await login().expect(200));
+      const cookie = sessionCookie(await login().expect(200));
+      for (let i = 0; i < LOGIN_MAX_FAILED_ATTEMPTS - 1; i++) {
+        await change(cookie, 'incorrecta').expect(400);
+      }
+      const locked = await change(cookie, 'incorrecta').expect(429);
+      expect(locked.body.message).toContain('bloqueada');
+      const cleared = (locked.headers['set-cookie'] as unknown as string[] | undefined) ?? [];
+      expect(cleared.some((c) => c.startsWith('sd_session=;'))).toBe(true);
+
+      await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(401);
+      await http().get('/api/v1/auth/me').set('Cookie', other).expect(401);
+      // El bloqueo es el mismo del login: ni con la clave correcta entra.
+      await login().expect(429);
+      const actions = await auditActions();
+      expect(actions).toContain('password_change_failed');
+      expect(actions).toContain('account_locked');
+    });
+
+    it('comparte el contador con el login: fallos de login + cambio suman', async () => {
+      const cookie = sessionCookie(await login().expect(200));
+      for (let i = 0; i < LOGIN_MAX_FAILED_ATTEMPTS - 1; i++) {
+        await login(USERNAME, 'incorrecta').expect(401);
+      }
+      await change(cookie, 'incorrecta').expect(429);
+    });
+
+    it('con la cuenta bloqueada no deja cambiar la contraseña aunque la actual sea correcta', async () => {
+      const cookie = sessionCookie(await login().expect(200));
+      await db.query(
+        `UPDATE dentist_user SET locked_until = now() + interval '10 minutes' WHERE id = $1`,
+        [userId],
+      );
+      await change(cookie, PASSWORD).expect(429);
+      // La contraseña no cambió (desde este origen conocido se sigue entrando con la anterior).
+      await login(USERNAME, 'otra-clave-muy-larga-2026').expect(401);
+      await login().expect(200);
+    });
+
+    it('un cambio correcto reinicia el contador', async () => {
+      const cookie = sessionCookie(await login().expect(200));
+      for (let i = 0; i < LOGIN_MAX_FAILED_ATTEMPTS - 1; i++) {
+        await change(cookie, 'incorrecta').expect(400);
+      }
+      await change(cookie, PASSWORD).expect(204);
+      const [row] = await db.query('SELECT failed_attempts FROM dentist_user WHERE id = $1', [
+        userId,
+      ]);
+      expect(row.failed_attempts).toBe(0);
+    });
+  });
+
+  describe('R-1: un tercero no puede dejar fuera al dentista (límite por origen)', () => {
+    it('el bloqueo de la cuenta no se aplica desde un origen donde el dentista ya entró', async () => {
+      await login().expect(200); // este origen pasa a ser conocido
+      await db.query(
+        `UPDATE dentist_user SET locked_until = now() + interval '10 minutes' WHERE id = $1`,
+        [userId],
+      );
+      await login().expect(200);
+      // Para cualquier otro origen la cuenta sigue bloqueada (se simula olvidando el conocido).
+      await db.query('DELETE FROM dentist_known_origin');
+      const res = await login().expect(429);
+      expect(res.body.message).toContain('bloqueada');
+    });
+
+    it('entrar desde un origen conocido no desbloquea la cuenta para los demás', async () => {
+      await login().expect(200);
+      await db.query(
+        `UPDATE dentist_user SET locked_until = now() + interval '10 minutes' WHERE id = $1`,
+        [userId],
+      );
+      await login().expect(200);
+      const [row] = await db.query('SELECT locked_until FROM dentist_user WHERE id = $1', [userId]);
+      expect(new Date(row.locked_until).getTime()).toBeGreaterThan(Date.now());
+    });
+
+    it(`${LOGIN_ORIGIN_MAX_FAILURES} fallos desde un origen lo bloquean, sea cual sea la cuenta`, async () => {
+      for (let i = 0; i < LOGIN_ORIGIN_MAX_FAILURES; i++) {
+        await login(`no-existe-${i}`, 'incorrecta').expect(401);
+      }
+      const res = await login().expect(429);
+      expect(res.body.message).toContain('desde esta conexión');
+      // La cuenta en sí no quedó bloqueada: los fallos fueron con usuarios inexistentes.
+      const [row] = await db.query('SELECT locked_until FROM dentist_user WHERE id = $1', [userId]);
+      expect(row.locked_until).toBeNull();
+      expect((await auditActions()).filter((a) => a === 'login_origin_blocked')).toHaveLength(1);
+      // Pasada la ventana, el origen vuelve a poder entrar.
+      await db.query(
+        `UPDATE login_origin_failure SET attempted_at = now() - interval '16 minutes'`,
+      );
+      await login().expect(200);
+    });
+
+    it('el origen conocido también está sujeto al límite por origen', async () => {
+      await login().expect(200);
+      for (let i = 0; i < LOGIN_ORIGIN_MAX_FAILURES; i++) {
+        await login(USERNAME, 'incorrecta').expect(401);
+      }
+      await login().expect(429);
     });
   });
 
