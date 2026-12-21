@@ -20,7 +20,7 @@
   - Prueba de humo de `dist/main.js` con `HOST=127.0.0.1`: escucha solo en 127.0.0.1, `/health` responde `database: up` y desde la IP de la red local no responde.
 - **NO EJECUTADO:** la integración contra PostgreSQL 17 después de este cambio (no toca SQL), la E2E y la CI. Tampoco se probó la app sobre Node 22.
 - **Decisión del propietario (2026-12-21):** en el VPS se usa **Node 24**, instalado con nvm en el usuario `renovando`, no el Node 22 del sistema.
-- **Autorizaciones:** STAGE autorizado y hecho el 2026-12-21. COMMIT y PUSH: **pendientes**. DEPLOY (incluye instalar Node en el VPS): no autorizado.
+- **Autorizaciones (2026-12-21):** STAGE, COMMIT (`dcd6f80`) y PUSH a `origin/main` autorizados y hechos; `git ls-remote` confirma `dcd6f80`. También se autorizó y se hizo la instalación de nvm 0.40.3 y **Node v24.24.0** en el usuario `renovando` del VPS (`/home/renovando/.nvm/versions/node/v24.24.0/bin/node`, la ruta para systemd). El resto del DEPLOY no está autorizado.
 
 ---
 
