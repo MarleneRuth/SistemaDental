@@ -2,6 +2,7 @@ import { HttpException, Logger } from '@nestjs/common';
 import {
   BOOKING_SLOT_UNAVAILABLE,
   CLINIC_TIME_ZONE,
+  DEPOSIT_NOT_REFUNDED,
   RECEIPT_NUMBER_PATTERN,
   formatCentsAsBs,
   isUuid,
@@ -490,7 +491,7 @@ export class WhatsappBookingFlow {
       `✅ Te guardé *${booking.treatmentName}* el ${dayLabel(localDate(booking.startsAt))} ` +
       `a las ${localTime(booking.startsAt)}.\n\n` +
       `Tienes *${minutes} minutos* para pagar el anticipo de *${formatCentsAsBs(booking.depositCents)} Bs* ` +
-      `con el QR y avisar que enviaste el comprobante. Si no, el horario se libera.`;
+      `con el QR y avisar que enviaste el comprobante. Si no, el horario se libera. ${DEPOSIT_NOT_REFUNDED}`;
     // Cada parte por separado: si una falla, las demás igual salen (la reserva ya existe).
     await this.attempt('resumen', () => this.deps.client.sendText(from, summary));
     const qrSent = await this.attempt('QR', async () => {

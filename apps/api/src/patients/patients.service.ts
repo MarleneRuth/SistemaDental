@@ -295,7 +295,7 @@ export class PatientsService {
    *   transacción. 0 coincidencias → 400; varias → 409. Solo se completa el correo si no tenía.
    * - `new`: fecha de nacimiento obligatoria, CI obligatorio para adultos, menor con apoderado.
    *   Si ya hay un paciente que la regla de consulta confundiría con este → 409 (debe elegir
-   *   «Sí, ya estoy registrado»). Un CI repetido lo resuelve quien llama (error genérico).
+   *   «Sí, ya estoy registrado»). CI repetido → 400 genérico, sin decir que ese CI existe.
    */
   async findOrCreateForBooking(
     manager: EntityManager,
@@ -449,6 +449,14 @@ export class PatientsService {
       if (clash.length > 0) {
         throw new ConflictException(NEW_ALREADY_EXISTS);
       }
+    }
+    // Se mira antes de insertar para que la transacción siga sana y quien llama pueda contar el
+    // intento. La restricción de la base cubre dos registros simultáneos con el mismo CI.
+    if (
+      patient.ci !== null &&
+      (await manager.getRepository(Patient).existsBy({ ci: patient.ci }))
+    ) {
+      throw new BadRequestException(WEB_REGISTRATION_FAILED);
     }
     return manager.getRepository(Patient).save(patient);
   }

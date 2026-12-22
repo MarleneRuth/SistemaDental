@@ -96,6 +96,11 @@ describe('reserva pública (T-06, PostgreSQL real)', () => {
     }
   });
 
+  // Todas las pruebas salen de la misma IP: los intentos fallidos de una no deben bloquear otra.
+  beforeEach(async () => {
+    await ctx.db.query('DELETE FROM public_lookup_attempt');
+  });
+
   afterAll(async () => {
     await ctx?.close();
   });
@@ -411,13 +416,13 @@ describe('reserva pública (T-06, PostgreSQL real)', () => {
     });
 
     it('celular inválido da 400', async () => {
-      await book(at(addDays(4), '11:00'), newPatient({ phone: 'abc' })).expect(400);
+      await book(at(addDays(11), '09:30'), newPatient({ phone: 'abc' })).expect(400);
       // Bolivia exige 8 dígitos
-      await book(at(addDays(4), '11:00'), newPatient({ phone: '7100123' })).expect(400);
+      await book(at(addDays(11), '09:30'), newPatient({ phone: '7100123' })).expect(400);
     });
 
     it('un adulto nuevo debe dar su CI', async () => {
-      const res = await book(at(addDays(4), '11:00'), newPatient({ ci: undefined })).expect(400);
+      const res = await book(at(addDays(11), '09:30'), newPatient({ ci: undefined })).expect(400);
       expect(res.body.message).toBe('Para registrarte necesitamos tu CI.');
     });
 
@@ -557,12 +562,8 @@ describe('reserva pública (T-06, PostgreSQL real)', () => {
     const lookup = (body: object) =>
       ctx.http().post('/api/v1/appointments/lookup').set('Origin', TEST_WEB_ORIGIN).send(body);
 
-    beforeEach(async () => {
-      await ctx.db.query('DELETE FROM public_lookup_attempt');
-    });
-    afterAll(async () => {
-      await ctx.db.query('DELETE FROM public_lookup_attempt');
-    });
+    const failures = async () =>
+      (await ctx.db.query('SELECT count(*)::int AS n FROM public_lookup_attempt'))[0].n as number;
 
     it('cada «ya estoy registrado» sin coincidencias cuenta como intento fallido', async () => {
       await book(at(addDays(11), '09:30'), unknown(1)).expect(400);
@@ -572,7 +573,7 @@ describe('reserva pública (T-06, PostgreSQL real)', () => {
       expect(rows).toEqual([{ successful: false }]);
     });
 
-    it('tras 5 fallos se bloquea la reserva de quien vuelve y también «Mis consultas»', async () => {
+    it('tras 5 fallos se bloquean la reserva y «Mis consultas»', async () => {
       const p = newPatient({ phone: '71800099' });
       await register(p);
       for (let i = 1; i <= 5; i += 1) {
@@ -587,8 +588,68 @@ describe('reserva pública (T-06, PostgreSQL real)', () => {
         phoneCountryCode: '591',
         phone: p.phone,
       }).expect(429);
-      // El registro de pacientes nuevos no se bloquea
-      await book(at(addDays(11), '09:30'), newPatient()).expect(201);
+      // Tampoco se puede seguir probando como paciente nuevo (AUD-01)
+      await book(at(addDays(11), '09:30'), newPatient()).expect(429);
+    });
+
+    it('AUD-01: probar nombre y celular como paciente nuevo se bloquea tras 5 aciertos', async () => {
+      const p = newPatient();
+      await register(p);
+      for (let i = 1; i <= 5; i += 1) {
+        await book(at(addDays(11), '09:30'), { ...p, ci: `770000${i}` }).expect(409);
+      }
+      expect(await failures()).toBe(5);
+      const res = await book(at(addDays(11), '09:30'), { ...p, ci: '7700006' }).expect(429);
+      expect(res.body.message).toMatch(/Demasiados intentos/);
+    });
+
+    it('AUD-07: probar CI registrados también cuenta y se bloquea', async () => {
+      const ci = '7711001';
+      await insertPatient(ctx.db, {
+        givenNames: 'Dueño',
+        firstSurname: 'Del Ci',
+        phone: '71960001',
+        ci,
+      });
+      for (let i = 1; i <= 5; i += 1) {
+        await book(at(addDays(11), '09:30'), newPatient({ ci })).expect(400);
+      }
+      await book(at(addDays(11), '09:30'), newPatient({ ci })).expect(429);
+    });
+
+    it('con una franja ocupada la respuesta es igual exista o no el paciente o el CI', async () => {
+      const known = newPatient();
+      await register(known);
+      await insertPatient(ctx.db, {
+        givenNames: 'Otro',
+        firstSurname: 'Con Ci',
+        phone: '71960002',
+        ci: '7711002',
+      });
+      const taken = at(addDays(6), '08:00'); // ocupada en la prueba de concurrencia
+      const answers = [
+        await book(taken, { ...known, ci: '7711003' }),
+        await book(taken, newPatient({ ci: '7711002' })),
+        await book(taken, newPatient()),
+        await book(taken, returningOf(known)),
+        await book(taken, unknown(1)),
+      ].map((r) => [r.status, r.body.message]);
+      expect(new Set(answers.map((a) => JSON.stringify(a))).size).toBe(1);
+      expect(answers[0]![0]).toBe(409);
+      expect(await failures()).toBe(0);
+    });
+
+    it('intentos simultáneos como paciente nuevo no se saltan el límite', async () => {
+      const p = newPatient();
+      await register(p);
+      const results = await Promise.all(
+        Array.from({ length: 8 }, (_, i) =>
+          book(at(addDays(11), '09:30'), { ...p, ci: `772000${i}` }),
+        ),
+      );
+      const statuses = results.map((r) => r.status);
+      expect(statuses.filter((s) => s === 409)).toHaveLength(5);
+      expect(statuses.filter((s) => s === 429)).toHaveLength(3);
     });
 
     it('los fallos de «Mis consultas» también bloquean la reserva de quien vuelve', async () => {

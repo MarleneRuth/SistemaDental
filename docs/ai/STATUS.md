@@ -20,6 +20,12 @@
 
 ## Estado
 
+- **Primer grupo de la auditoría (2026-12-22, Claude Code en Windows; as_of_sha base `ac6281e`; rama local `fix/auditoria-grupo-1` en el worktree `C:\dev\sistema-dental-auditoria`; stage, commit y push a `feat/whatsapp-bot` autorizados el 2026-12-22):**
+  - AUD-01 y AUD-07: la reserva web de pacientes nuevos comparte el límite de «Mis consultas» (antes no se bloqueaba, a propósito). Cuentan como intento un nombre y celular ya registrados y un CI repetido; 5 en 10 min bloquean 15 min. La franja ocupada se comprueba antes de mirar al paciente y responde siempre igual. Ver `appointments/MODULE.md`.
+  - AUD-04 (solo el aviso): «El anticipo no se devuelve.» (V-15) antes de confirmar el horario, junto al QR y en el resumen de WhatsApp. Faltan política de privacidad, términos y aceptación.
+  - CI del PR #2 en `ac6281e`: 3/3 en verde (observado con `gh`).
+  - **Validaciones ejecutadas:** build, lint, typecheck y prettier PASS; `pnpm test` PASS (API 165/165). Integración completa en 3 partes: 381/383; los 2 fallos eran pruebas de datos inválidos que usaban una franja ya ocupada (ahora 409 antes que 400), se pasaron a una libre y su archivo quedó en verde junto con `idempotency` (51/51). E2E completa con `next start` y base desechable: 119 + 1 omitida.
+  - **No ejecutado:** la integración completa otra vez después de ese ajuste de pruebas; E2E con `next dev` (el modo de CI); CI.
 - **CI del PR #2 (2026-12-22, Claude Code en Windows, Node 24.22.3; as_of_sha `43adb2b`; commit y push autorizados el 2026-12-22):**
   - Observado con `gh`: en `43adb2b` fallan `typecheck` (8 `TS2307` de imágenes: `next-env.d.ts` está ignorado y CI no lo tiene) y E2E (13 fallos en `celular-360`: el menú del panel queda plegado tras «Menú» desde `934be0f`). Integración PASS. `main` falla por el mismo `typecheck`.
   - Arreglo: `apps/web/src/types/images.d.ts` (tipos de imágenes de Next) y ayudantes `openPanelMenu` / `goToPanelSection` en `apps/web/e2e/helpers.ts`, usados en 11 archivos E2E. Sin cambios en el código de la aplicación.

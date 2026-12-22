@@ -25,6 +25,7 @@ import { AuditService, RequestContext } from '../audit/audit.service';
 import { IdempotencyService, requestHash } from '../common/idempotency.service';
 import { BookingNotifier } from '../notifications/booking-notifier';
 import {
+  NEW_ALREADY_EXISTS,
   PATIENT_CI_CONSTRAINT,
   PatientsService,
   RETURNING_NOT_FOUND,
@@ -46,7 +47,14 @@ export interface WhatsappBookingRequest {
   patient: WhatsappBookingPatient;
 }
 
-type BookOutcome = (PublicBooking & { patientName: string }) | 'blocked' | 'not_found';
+/** Reserva creada, o el error que se lanza DESPUÉS de confirmar la transacción. */
+type BookOutcome = (PublicBooking & { patientName: string }) | HttpException;
+
+/**
+ * Respuestas de la reserva web que dicen si unos datos son o no de un paciente. Cuentan como
+ * intento fallido de «Mis consultas» (RF-09): sin eso, servirían para adivinar sin límite.
+ */
+const COUNTED_REJECTIONS = [RETURNING_NOT_FOUND, NEW_ALREADY_EXISTS, WEB_REGISTRATION_FAILED];
 
 /** La respuesta pública de la reserva, sin el nombre del paciente (solo lo usa el aviso). */
 function withoutPatientName(booking: PublicBooking & { patientName: string }): PublicBooking {
@@ -87,6 +95,7 @@ function pgCode(error: unknown): string | undefined {
  * 1. el tratamiento existe y está activo;
  * 2. la franja es una de las que ofrece `GET /availability/slots` (grilla de 45 min dentro
  *    de un intervalo, desde mañana en La Paz);
+ *    y está libre (se mira antes que al paciente, para no revelar nada con una ocupada);
  * 3. el paciente se reconoce o se crea, y se bloquea su fila (sus reservas simultáneas se ordenan);
  *    Antes, el origen (hash de la IP) no debe pasar sus topes (`PublicBookingLimitsService`);
  * 4. máximo 3 pendientes por paciente;
@@ -178,11 +187,8 @@ export class AppointmentsService {
       try {
         const outcome = await this.dataSource.transaction(attemptOnce);
         // Los errores del límite se lanzan DESPUÉS de confirmar, para no deshacer el intento.
-        if (outcome === 'blocked') {
-          throw new HttpException(BLOCKED, HttpStatus.TOO_MANY_REQUESTS);
-        }
-        if (outcome === 'not_found') {
-          throw new BadRequestException(RETURNING_NOT_FOUND);
+        if (outcome instanceof HttpException) {
+          throw outcome;
         }
         const { patientName, ...booking } = outcome;
         // Aviso a la doctora DESPUÉS de confirmar y sin esperarlo: si falla, la reserva sigue.
@@ -218,12 +224,11 @@ export class AppointmentsService {
     ctx: RequestContext,
     onCreated?: OnBookingCreated,
   ): Promise<BookOutcome> {
-    // «Ya estoy registrado» comparte el límite de intentos de «Mis consultas» (RF-09): mismo
-    // origen, mismo candado y mismo bloqueo.
-    const returning = dto.patient.kind === 'returning';
+    // La reserva, de quien vuelve o de alguien nuevo, comparte el límite de intentos de «Mis
+    // consultas» (RF-09): mismo origen, mismo candado y mismo bloqueo.
     const origin = this.lookups.originOf(ctx);
-    if (returning && (await this.lookups.lockAndCheckBlocked(manager, origin))) {
-      return 'blocked';
+    if (await this.lookups.lockAndCheckBlocked(manager, origin)) {
+      return new HttpException(BLOCKED, HttpStatus.TOO_MANY_REQUESTS);
     }
     // Antes de crear al paciente: un origen que abusa no deja registros basura (F7 · API6).
     await this.bookingLimits.assertWithinLimits(manager, origin);
@@ -241,17 +246,29 @@ export class AppointmentsService {
       await onCreated?.(manager, withoutPatientName(created));
       return created;
     } catch (error) {
-      if (
-        returning &&
-        error instanceof BadRequestException &&
-        error.message === RETURNING_NOT_FOUND
-      ) {
+      if (error instanceof HttpException && COUNTED_REJECTIONS.includes(error.message)) {
         // Hasta aquí la transacción solo leyó: se confirma con el intento fallido registrado.
         await this.lookups.registerFailure(manager, origin, ctx);
-        return 'not_found';
+        return error;
       }
       throw error;
     }
+  }
+
+  /** ¿Otra cita ocupa la franja? Las reservas vencidas no cuentan (ver `releaseExpired`). */
+  private async isSlotTaken(manager: EntityManager, startsAt: string): Promise<boolean> {
+    const taken = await manager.query<unknown[]>(
+      `SELECT 1 FROM appointment a
+        WHERE a.status <> 'cancelada'
+          AND tstzrange(a.starts_at, a.ends_at, '[)') &&
+              tstzrange($1::timestamptz, $1::timestamptz + make_interval(mins => $2::int), '[)')
+          AND NOT (a.status = 'por_pagar' AND a.hold_expires_at IS NOT NULL
+                   AND a.hold_expires_at < now()
+                   AND NOT EXISTS (SELECT 1 FROM payment_proof pp WHERE pp.appointment_id = a.id))
+        LIMIT 1`,
+      [startsAt, SLOT_MINUTES],
+    );
+    return taken.length > 0;
   }
 
   /** Pasos comunes de la reserva (web y WhatsApp), dentro de la transacción `manager`. */
@@ -286,6 +303,13 @@ export class AppointmentsService {
       [dto.startsAt, CLINIC_TIME_ZONE, SLOT_MINUTES],
     );
     if (offered.length === 0) {
+      throw new ConflictException(SLOT_UNAVAILABLE);
+    }
+
+    // Antes de mirar al paciente: con una franja ocupada la respuesta es siempre la misma, así
+    // nadie la usa para probar datos sin gastar intentos. La restricción de la base sigue
+    // decidiendo si dos personas piden la misma franja a la vez.
+    if (await this.isSlotTaken(manager, dto.startsAt)) {
       throw new ConflictException(SLOT_UNAVAILABLE);
     }
 

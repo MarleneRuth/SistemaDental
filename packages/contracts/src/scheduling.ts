@@ -15,3 +15,6 @@ export const CLINIC_TIME_ZONE = 'America/La_Paz';
 /** Rango permitido del anticipo único, en centavos de Bs (V-06). */
 export const DEPOSIT_MIN_CENTS = 1000;
 export const DEPOSIT_MAX_CENTS = 3000;
+
+/** Aviso al paciente antes de reservar y de pagar (V-15: el anticipo no tiene devolución). */
+export const DEPOSIT_NOT_REFUNDED = 'El anticipo no se devuelve.';

@@ -1,6 +1,10 @@
 'use client';
 
-import { formatCentsAsBs, type PublicBooking } from '@sistema-dental/contracts';
+import {
+  DEPOSIT_NOT_REFUNDED,
+  formatCentsAsBs,
+  type PublicBooking,
+} from '@sistema-dental/contracts';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import styles from '@/app/portal.module.css';
 import { whatsappLink } from '@/features/portal/whatsapp';
@@ -123,6 +127,9 @@ export function PaymentStep({
       <p>
         Tienes <strong>8 minutos</strong> para pagar el anticipo y enviar tu número de comprobante.
         Pasado ese tiempo el horario se libera.
+      </p>
+      <p>
+        <strong>{DEPOSIT_NOT_REFUNDED}</strong>
       </p>
       <p
         className={styles.countdown}

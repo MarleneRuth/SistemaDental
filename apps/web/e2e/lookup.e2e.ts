@@ -1,9 +1,19 @@
 import { expect, test } from '@playwright/test';
+import pg from 'pg';
 import { E2E } from './e2e-env';
 import { createInterval, futureDate, loginAsDentist } from './helpers';
 
 /** E2E de «Mis consultas» (T-09). Datos inventados. */
 test.describe('mis consultas', () => {
+  // El bloqueo también frena la reserva web y todas las pruebas salen de la misma IP: se limpia
+  // para que las siguientes puedan reservar.
+  test.afterAll(async () => {
+    const db = new pg.Client({ connectionString: E2E.databaseUrl });
+    await db.connect();
+    await db.query('DELETE FROM public_lookup_attempt');
+    await db.end();
+  });
+
   test('el paciente ve su consulta con nombre y celular, y los errores son genéricos', async ({
     page,
   }, testInfo) => {

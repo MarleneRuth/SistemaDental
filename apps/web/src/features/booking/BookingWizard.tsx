@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  DEPOSIT_NOT_REFUNDED,
   PATIENT_GIVEN_NAMES_MAX_LENGTH,
   PATIENT_SURNAME_MAX_LENGTH,
   isMinorOn,
@@ -421,6 +422,9 @@ export function BookingWizard({
               )}
             </div>
           ) : null}
+          <p className={styles.hint}>
+            Al confirmar tendrás 8 minutos para pagar el anticipo. {DEPOSIT_NOT_REFUNDED}
+          </p>
           <div className={styles.wizardNav}>
             <button type="button" className={styles.buttonOutline} onClick={back}>
               Atrás

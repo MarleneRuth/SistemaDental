@@ -64,12 +64,15 @@ test.describe('reserva pública (asistente)', () => {
     await continueToSchedule(page);
     // Sin hora elegida no se puede confirmar
     await expect(page.getByRole('button', { name: 'Confirmar horario' })).toBeDisabled();
+    // Antes de confirmar y al pagar se avisa que el anticipo no se devuelve (V-15)
+    await expect(page.getByText('El anticipo no se devuelve.')).toBeVisible();
     await pickSlot(page, day, '08:00');
     await confirmSlot(page);
 
     const ok = page.getByRole('status').filter({ hasText: 'Tu horario está apartado' });
     await expect(ok).toBeVisible();
     await expect(ok).toContainText('8 minutos');
+    await expect(ok).toContainText('El anticipo no se devuelve.');
     await expect(ok).toContainText('Limpieza');
     await expect(ok).toContainText('08:00');
     await expect(ok.getByLabel(/Tiempo restante 0[78]:\d\d/)).toBeVisible();

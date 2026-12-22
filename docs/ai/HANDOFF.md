@@ -19,7 +19,9 @@
 ## Sesión 2026-12-22
 
 1. as_of_sha `43adb2b`. Corregidas en local las dos causas de fallo del CI del PR #2 (tipos de imágenes y menú plegado en las E2E de celular); detalle y validaciones en `STATUS.md`.
-2. STAGE, COMMIT y PUSH a `feat/whatsapp-bot` del fork: autorizados el 2026-12-22. Subido `8d0ca7f`; el arreglo posterior de `pnpm test` (`config/feature-flags.ts`) también está autorizado. Pendiente: confirmar el CI del PR #2 y su revisión.
+2. STAGE, COMMIT y PUSH a `feat/whatsapp-bot` del fork: autorizados el 2026-12-22. Subido `8d0ca7f`; el arreglo posterior de `pnpm test` (`config/feature-flags.ts`) también está autorizado. CI del PR #2 en verde en `ac6281e`; falta su revisión.
+3. Auditoría de seguridad del código en `ac6281e`: 0 críticos, 0 altos, 4 medios, 11 bajos. Corregidos en local AUD-01, AUD-07 y el aviso del anticipo (rama `fix/auditoria-grupo-1`; ver `STATUS.md`). STAGE, COMMIT y PUSH a `feat/whatsapp-bot` autorizados el 2026-12-22. Pendiente: confirmar el CI.
+4. No encender la reserva por WhatsApp hasta corregir AUD-02, AUD-05 y AUD-09 y los hallazgos de la revisión del PR.
 
 ## Última sesión (2026-11-30)
 
