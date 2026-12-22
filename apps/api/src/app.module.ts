@@ -8,29 +8,11 @@ import { AuthModule } from './auth/auth.module';
 import { AvailabilityModule } from './availability/availability.module';
 import { ClinicModule } from './clinic/clinic.module';
 import { envValidationSchema } from './config/env.validation';
+import { isAssistantEnabled, isWhatsappEnabled } from './config/feature-flags';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { PatientsModule } from './patients/patients.module';
 import { TreatmentsModule } from './treatments/treatments.module';
-
-/** Mismo criterio que la validación del entorno: solo `true` lo enciende. */
-export function isAssistantEnabled(env: NodeJS.ProcessEnv): boolean {
-  return (
-    String(env.ASSISTANT_ENABLED ?? '')
-      .trim()
-      .toLowerCase() === 'true'
-  );
-}
-
-/** Bot de WhatsApp (V-35): necesita también el asistente encendido. */
-export function isWhatsappEnabled(env: NodeJS.ProcessEnv): boolean {
-  return (
-    isAssistantEnabled(env) &&
-    String(env.WHATSAPP_ENABLED ?? '')
-      .trim()
-      .toLowerCase() === 'true'
-  );
-}
 
 @Module({
   imports: [

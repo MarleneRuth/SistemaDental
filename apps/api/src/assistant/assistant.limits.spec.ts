@@ -1,5 +1,5 @@
-import { isAssistantEnabled } from '../app.module';
 import { envValidationSchema } from '../config/env.validation';
+import { isAssistantEnabled } from '../config/feature-flags';
 import { DailyTokenBudget, SessionStore } from './assistant.sessions';
 import { RateLimiter } from './rate-limit';
 
