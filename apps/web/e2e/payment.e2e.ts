@@ -1,6 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bookThroughWizard } from './booking-helpers';
-import { createInterval, futureDate, loginAsDentist, setClinicSettings } from './helpers';
+import {
+  createInterval,
+  futureDate,
+  goToPanelSection,
+  loginAsDentist,
+  setClinicSettings,
+} from './helpers';
 
 /**
  * E2E del pago por QR y comprobante (T-07). Cada proyecto usa su propio día; como la reserva,
@@ -88,7 +94,7 @@ test.describe('pago por QR y comprobante', () => {
     await expect(page.getByLabel('Número de comprobante')).toBeEditable();
 
     await loginAsDentist(page);
-    await page.getByRole('link', { name: 'Agenda', exact: true }).click();
+    await goToPanelSection(page, 'Agenda');
     await page.waitForLoadState('networkidle');
     await page.waitForLoadState('networkidle');
     await page.getByLabel('Fecha', { exact: true }).fill(day);

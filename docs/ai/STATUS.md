@@ -20,6 +20,12 @@
 
 ## Estado
 
+- **CI del PR #2 (2026-12-22, Claude Code en Windows, Node 24.22.3; as_of_sha `43adb2b`; commit y push autorizados el 2026-12-22):**
+  - Observado con `gh`: en `43adb2b` fallan `typecheck` (8 `TS2307` de imágenes: `next-env.d.ts` está ignorado y CI no lo tiene) y E2E (13 fallos en `celular-360`: el menú del panel queda plegado tras «Menú» desde `934be0f`). Integración PASS. `main` falla por el mismo `typecheck`.
+  - Arreglo: `apps/web/src/types/images.d.ts` (tipos de imágenes de Next) y ayudantes `openPanelMenu` / `goToPanelSection` en `apps/web/e2e/helpers.ts`, usados en 11 archivos E2E. Sin cambios en el código de la aplicación.
+  - **Validaciones ejecutadas:** `pnpm build`, lint y typecheck de la web y prettier PASS; `pnpm test` PASS (API 165/165). E2E con `next start` en una copia temporal y base desechable: `celular-360` 60/60; `escritorio` 59 + 1 omitida.
+  - **E2E con `next dev` (el modo de CI) en esta PC: no en verde** (9 fallos en celular y 4 en escritorio, en su mayoría esperas agotadas al cargar una ruta). CI con estos cambios: **NO VERIFICADO**.
+  - **No ejecutado:** integración en local.
 - **Merge de `upstream/main` (2026-12-21, autorizado por la propietaria):**
   - `8cd6eeb` (squash del PR #1) tiene el mismo árbol que `51a4d97`: se mezcló con estrategia `ours` + los cambios reales `8cd6eeb..upstream/main` aplicados en 3 vías (F7: CSP con nonce, idempotencia de la reserva, límite por origen, login por origen; `HOST`/`TRUST_PROXY` del despliegue; notas del VPS). 7 conflictos reales resueltos conservando ambos lados.
   - Reserva web: límite por origen e `Idempotency-Key` de upstream + `insertBooking` compartido con WhatsApp y aviso por Telegram. La respuesta guardada para repetir no incluye el nombre del paciente.

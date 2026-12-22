@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { E2E } from './e2e-env';
-import { createInterval, futureDate, loginAsDentist } from './helpers';
+import { createInterval, futureDate, goToPanelSection, loginAsDentist } from './helpers';
 
 /** E2E de cancelar y avisar (T-13). Datos inventados. */
 test.describe('cancelar consulta', () => {
@@ -36,7 +36,7 @@ test.describe('cancelar consulta', () => {
     let slots = await (await page.request.get(`/api/v1/availability/slots?date=${day}`)).json();
     expect(slots.slots).toHaveLength(0);
 
-    await page.getByRole('link', { name: 'Agenda', exact: true }).click();
+    await goToPanelSection(page, 'Agenda');
     await page.waitForLoadState('networkidle');
     await page.getByLabel('Fecha', { exact: true }).fill(day);
     const row = page.getByRole('row').filter({ hasText: name });

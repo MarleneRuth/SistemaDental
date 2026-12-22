@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { loginAsDentist } from './helpers';
+import { goToPanelSection, loginAsDentist } from './helpers';
 
 /** E2E de la configuración de la clínica (T-01): rangos del anticipo y persistencia. */
 test.describe('configuración de la clínica', () => {
   test('rechaza anticipos fuera de rango y guarda los válidos', async ({ page }) => {
     await loginAsDentist(page);
-    await page.getByRole('link', { name: 'Configuración' }).click();
+    await goToPanelSection(page, 'Configuración');
     await expect(page.getByRole('heading', { name: 'Configuración', level: 1 })).toBeVisible();
 
     const deposit = page.getByLabel('Anticipo (Bs)');

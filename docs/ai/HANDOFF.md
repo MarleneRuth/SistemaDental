@@ -16,6 +16,11 @@
 - Commit y push de `309f653` y commit de `0137d20` (STATUS/HANDOFF): hechos con autorización; `0137d20` sin push. Pendientes de autorización separada: stage, commit y push del asistente; push de `0137d20`; rebase sobre `upstream/main`; PR; DEPLOY.
 - Para el cliente (V-34): activar o no, texto del aviso de privacidad, uso de Anthropic como proveedor externo, tope de gasto diario y si RF-10 debe mencionarlo.
 
+## Sesión 2026-12-22
+
+1. as_of_sha `43adb2b`. Corregidas en local las dos causas de fallo del CI del PR #2 (tipos de imágenes y menú plegado en las E2E de celular); detalle y validaciones en `STATUS.md`.
+2. STAGE, COMMIT y PUSH a `feat/whatsapp-bot` del fork: autorizados el 2026-12-22. Pendiente: confirmar el CI del PR #2 y su revisión.
+
 ## Última sesión (2026-11-30)
 
 1. Re-verificado Git: `05308de` versionado y subido por la desarrolladora; PR #1 existe en `upstream`.

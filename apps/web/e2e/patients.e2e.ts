@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginAsDentist } from './helpers';
+import { goToPanelSection, loginAsDentist } from './helpers';
 
 /** E2E de pacientes (T-05): alta, duplicado, celular compartido, menor y búsqueda. Datos inventados. */
 function uniquePhone(): string {
@@ -15,7 +15,7 @@ test.describe('pacientes', () => {
     const phone = uniquePhone();
 
     await loginAsDentist(page);
-    await page.getByRole('link', { name: 'Pacientes' }).click();
+    await goToPanelSection(page, 'Pacientes');
     await expect(page.getByRole('heading', { name: 'Pacientes', level: 1 })).toBeVisible();
 
     const createForm = page.locator('section', {

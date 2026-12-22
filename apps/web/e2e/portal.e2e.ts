@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginAsDentist } from './helpers';
+import { goToPanelSection, loginAsDentist } from './helpers';
 
 /** E2E del portal público (T-04): inicio, tratamientos activos, WhatsApp y responsive. */
 test.describe('portal público', () => {
@@ -8,7 +8,7 @@ test.describe('portal público', () => {
   }) => {
     // El dentista configura precio, anticipo y WhatsApp; el portal debe reflejarlo.
     await loginAsDentist(page);
-    await page.getByRole('link', { name: 'Configuración' }).click();
+    await goToPanelSection(page, 'Configuración');
     await page.getByLabel('Precio de la consulta (Bs)').fill('30');
     await page.getByLabel('Anticipo (Bs)').fill('15,50');
     await page.getByLabel('WhatsApp del consultorio').fill('59170000000');

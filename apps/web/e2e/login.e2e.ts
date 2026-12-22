@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginAsDentist } from './helpers';
+import { loginAsDentist, openPanelMenu } from './helpers';
 
 test.describe('acceso al panel', () => {
   test('una página del panel sin sesión lleva al login', async ({ page }) => {
@@ -21,6 +21,7 @@ test.describe('acceso al panel', () => {
 
   test('con credenciales correctas entra y puede cerrar sesión', async ({ page }) => {
     await loginAsDentist(page);
+    await openPanelMenu(page);
     await expect(page.getByText('Dra. E2E')).toBeVisible();
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(page).toHaveURL(/\/panel\/login/);

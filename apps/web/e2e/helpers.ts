@@ -10,6 +10,21 @@ export async function loginAsDentist(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Tratamientos', level: 1 })).toBeVisible();
 }
 
+/** En el celular el menú del panel está plegado: lo abre. En escritorio no hace nada. */
+export async function openPanelMenu(page: Page): Promise<void> {
+  const menuButton = page.getByRole('button', { name: 'Menú', exact: true });
+  if (await menuButton.isVisible()) await menuButton.click();
+}
+
+/** Va a una sección del panel desde su menú, como lo haría la doctora. Requiere sesión iniciada. */
+export async function goToPanelSection(page: Page, section: string): Promise<void> {
+  await openPanelMenu(page);
+  await page
+    .getByRole('navigation', { name: 'Menú del panel' })
+    .getByRole('link', { name: section, exact: true })
+    .click();
+}
+
 /** Nombre único por ejecución y proyecto, para que las pruebas no choquen entre sí. */
 export function uniqueName(base: string, projectName: string): string {
   return `${base} ${projectName} ${Date.now().toString(36)}`;

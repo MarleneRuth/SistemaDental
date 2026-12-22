@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { E2E } from './e2e-env';
-import { createInterval, futureDate, loginAsDentist } from './helpers';
+import { createInterval, futureDate, goToPanelSection, loginAsDentist } from './helpers';
 
 /** E2E de la agenda (T-10): día y semana, filtros por estado y paciente, y detalle. */
 test.describe('agenda del dentista', () => {
@@ -38,7 +38,7 @@ test.describe('agenda del dentista', () => {
     await book(`${day}T12:00:00.000Z`, `Ana Agenda ${tag}`, `7300${tag === 'M' ? '11' : '22'}01`);
     await book(`${day}T12:45:00.000Z`, `Beto Agenda ${tag}`, `7300${tag === 'M' ? '11' : '22'}02`);
 
-    await page.getByRole('link', { name: 'Agenda', exact: true }).click();
+    await goToPanelSection(page, 'Agenda');
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { name: 'Agenda', level: 1 })).toBeVisible();
 

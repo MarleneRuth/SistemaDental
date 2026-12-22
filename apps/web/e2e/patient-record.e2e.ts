@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { E2E } from './e2e-env';
-import { createInterval, futureDate, loginAsDentist } from './helpers';
+import { createInterval, futureDate, goToPanelSection, loginAsDentist } from './helpers';
 
 /** E2E de la ficha del paciente (T-14). Datos inventados. */
 test.describe('ficha del paciente', () => {
@@ -34,7 +34,7 @@ test.describe('ficha del paciente', () => {
     });
     expect(booked.status()).toBe(201);
 
-    await page.getByRole('link', { name: 'Pacientes' }).click();
+    await goToPanelSection(page, 'Pacientes');
     await page.getByLabel('Buscar por nombre o celular').fill(name);
     await page.getByRole('button', { name: 'Buscar' }).click();
     const row = page.getByRole('row').filter({ hasText: name });

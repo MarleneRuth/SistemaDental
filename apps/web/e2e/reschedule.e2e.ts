@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { E2E } from './e2e-env';
-import { createInterval, futureDate, loginAsDentist } from './helpers';
+import { createInterval, futureDate, goToPanelSection, loginAsDentist } from './helpers';
 
 /** E2E de reprogramar y «no asistió» (T-12). Datos inventados. */
 test.describe('reprogramar y no asistió', () => {
@@ -34,7 +34,7 @@ test.describe('reprogramar y no asistió', () => {
     });
     expect(booked.status()).toBe(201);
 
-    await page.getByRole('link', { name: 'Agenda', exact: true }).click();
+    await goToPanelSection(page, 'Agenda');
     await page.waitForLoadState('networkidle');
     await page.waitForLoadState('networkidle');
     await page.getByLabel('Fecha', { exact: true }).fill(day);
@@ -114,7 +114,7 @@ test.describe('reprogramar y no asistió', () => {
     }
 
     await loginAsDentist(page);
-    await page.getByRole('link', { name: 'Agenda', exact: true }).click();
+    await goToPanelSection(page, 'Agenda');
     await page.waitForLoadState('networkidle');
     await page.waitForLoadState('networkidle');
     await page.getByLabel('Fecha', { exact: true }).fill(localDay);
@@ -176,7 +176,7 @@ test.describe('cerrar consulta', () => {
     }
 
     await loginAsDentist(page);
-    await page.getByRole('link', { name: 'Agenda', exact: true }).click();
+    await goToPanelSection(page, 'Agenda');
     await page.waitForLoadState('networkidle');
     await page.getByLabel('Fecha', { exact: true }).fill(localDay);
     const row = page.getByRole('row').filter({ hasText: name });

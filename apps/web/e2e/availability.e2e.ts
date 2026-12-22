@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { loginAsDentist } from './helpers';
+import { goToPanelSection, loginAsDentist } from './helpers';
 
 /**
  * E2E de los intervalos de atención (T-02): recorre el flujo del dentista.
@@ -19,7 +19,7 @@ test.describe('horarios de atención', () => {
     const { iso, shown } = uniqueServiceDate();
 
     await loginAsDentist(page);
-    await page.getByRole('link', { name: 'Horarios' }).click();
+    await goToPanelSection(page, 'Horarios');
     await expect(
       page.getByRole('heading', { name: 'Horarios de atención', level: 1 }),
     ).toBeVisible();
