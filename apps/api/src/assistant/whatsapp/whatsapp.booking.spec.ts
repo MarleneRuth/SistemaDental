@@ -4,11 +4,12 @@ import {
   RECEIPT_NUMBER_PATTERN,
   type PublicBooking,
 } from '@sistema-dental/contracts';
-import { RETURNING_AMBIGUOUS } from '../../patients/patients.service';
+import { NEW_ALREADY_EXISTS, RETURNING_AMBIGUOUS } from '../../patients/patients.service';
 import {
   MSG_FLOW,
   WhatsappBookingFlow,
   dayLabel,
+  saysProofSent,
   senderPhone,
   splitSurnames,
   typedPhone,
@@ -279,6 +280,42 @@ describe('reserva por WhatsApp: flujo', () => {
     expect(t.deps.availability.listSlots).toHaveBeenLastCalledWith(DAY);
   });
 
+  it.each(['sí', 'Sí, es mi hija', 'si', 'SÍ', 'si\u0301'])('menor: entiende «%s»', async (yes) => {
+    const t = setup();
+    await t.say('reservar');
+    await t.pick(`t:${T1}`);
+    await t.say('Ana');
+    await t.say('Gómez');
+    await t.say(yes);
+    expect(t.last()).toMatchObject({ kind: 'buttons', body: MSG_FLOW.askGuardian });
+  });
+
+  it('menor: «no» sigue con el día; una palabra que solo empieza igual vuelve a preguntar', async () => {
+    const t = setup();
+    await t.say('reservar');
+    await t.pick(`t:${T1}`);
+    await t.say('Ana');
+    await t.say('Gómez');
+    await t.say('siempre');
+    expect(t.last()).toMatchObject({ kind: 'buttons', body: MSG_FLOW.askMinor });
+    await t.say('nosotros');
+    expect(t.last()).toMatchObject({ kind: 'buttons', body: MSG_FLOW.askMinor });
+    await t.say('No, es mayor');
+    expect(t.last()).toMatchObject({ kind: 'list', body: MSG_FLOW.pickDay });
+  });
+
+  it('si se confundiría con otro paciente, lo dice sin el texto de la web y termina', async () => {
+    const t = setup({
+      book: jest.fn(async () => {
+        throw new ConflictException(NEW_ALREADY_EXISTS);
+      }),
+    });
+    await toTime(t);
+    await t.pick(`s:${SLOT}`);
+    expect(t.last()).toEqual({ kind: 'text', body: MSG_FLOW.clash });
+    expect(await t.say('hola')).toBe(false);
+  });
+
   it('varios pacientes con ese nombre y número: lo dice y termina', async () => {
     const t = setup({
       book: jest.fn(async () => {
@@ -396,6 +433,43 @@ describe('reserva por WhatsApp: comprobante al WhatsApp de la doctora', () => {
     expect(t.deps.appointments.submitPaymentProof).not.toHaveBeenCalled();
     await t.say('Ya lo envié');
     expect(t.deps.appointments.submitPaymentProof).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    'ok, ahora pago',
+    'listo, voy a pagar',
+    'ya no quiero',
+    'ya voy',
+    'sí',
+    'ok',
+    'hecho el pago te aviso',
+    'no lo envié',
+    'todavía no lo envié',
+    'ya pagué',
+    '¿ya lo enviaste?',
+  ])('«%s» no cuenta como comprobante enviado', async (text) => {
+    expect(saysProofSent(text)).toBe(false);
+    const t = setup({ doctor: DOCTOR });
+    await toTime(t);
+    await t.pick(`s:${SLOT}`);
+    await t.say(text);
+    expect(t.deps.appointments.submitPaymentProof).not.toHaveBeenCalled();
+    expect(t.last()).toMatchObject({ kind: 'buttons', body: MSG_FLOW.askProofSent });
+  });
+
+  it.each([
+    'ya',
+    'Listo!',
+    'lo envié',
+    'Ya lo envié 👍',
+    'ya se lo mandé',
+    'sí, ya lo envié',
+    'enviado',
+    'ya está enviado',
+    'ya envié el comprobante',
+    'ya le mandé la captura a la doctora',
+  ])('«%s» sí cuenta', (text) => {
+    expect(saysProofSent(text)).toBe(true);
   });
 
   it('si manda la captura a este chat, le indica que va al WhatsApp de la doctora', async () => {

@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { ASSISTANT_MAX_MESSAGE_CHARS } from '@sistema-dental/contracts';
+import { ASSISTANT_MAX_MESSAGE_CHARS, isEmergency } from '@sistema-dental/contracts';
 import type { AssistantService } from '../assistant.service';
 import type { RateLimiter } from '../rate-limit';
 import type { FlowInput, WhatsappBookingFlow } from './whatsapp.booking';
@@ -136,8 +136,10 @@ export class WhatsappService {
       }
       await this.client.markRead(message.id);
       const input = flowInput(message);
-      // La reserva va primero y la conduce el servidor: sus mensajes no llegan al asistente.
-      if (input && this.booking && (await this.booking.handle(to, input))) {
+      // Una urgencia se atiende antes que todo, también a mitad de una reserva (que sigue abierta).
+      const emergency = input?.kind === 'text' && isEmergency(input.text);
+      // La reserva la conduce el servidor: sus mensajes no llegan al asistente.
+      if (input && !emergency && this.booking && (await this.booking.handle(to, input))) {
         return;
       }
       // Eligió una opción del último menú (tocando o escribiendo su número).

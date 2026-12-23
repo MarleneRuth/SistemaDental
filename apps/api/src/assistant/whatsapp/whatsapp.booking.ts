@@ -14,7 +14,7 @@ import {
 } from '@sistema-dental/contracts';
 import type { AppointmentsService } from '../../appointments/appointments.service';
 import type { AvailabilityService } from '../../availability/availability.service';
-import { RETURNING_AMBIGUOUS } from '../../patients/patients.service';
+import { NEW_ALREADY_EXISTS, RETURNING_AMBIGUOUS } from '../../patients/patients.service';
 import type { TreatmentsService } from '../../treatments/treatments.service';
 import { LIST_ROWS_MAX, type ListRow, type WhatsappClient } from './whatsapp.client';
 
@@ -73,6 +73,9 @@ const QR_MAX_BYTES = 5 * 1024 * 1024;
 
 const START = /^\s*(reservar|reserva|agendar|cita|turno|quiero (una )?(cita|reserva|reservar))\b/i;
 const CANCEL = /^\s*(cancelar|salir|cancel)\s*[.!]*\s*$/i;
+/** Con `(?!\p{L})` y no `\b`: para JavaScript la «í» no es letra y «sí» no terminaría ahí. */
+const YES = /^s[ií](?!\p{L})/iu;
+const NO = /^no(?!\p{L})/iu;
 const NAME = /^[\p{L}][\p{L}\s'.-]{0,59}$/u;
 const SURNAME_PARTICLES = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'san', 'da', 'do', 'dos']);
 
@@ -98,6 +101,8 @@ export const MSG_FLOW = {
     'No puedo reservar con este número desde WhatsApp. Puedes reservar en la página web:',
   ambiguous:
     'Hay más de un paciente con ese nombre y este número. Para no confundirnos, reserva en la página web o llama al consultorio.',
+  clash:
+    'Ya hay un paciente con un nombre y un celular iguales o parecidos. Si ya te atendiste, vuelve a empezar con «reservar» y escribe tu nombre como lo diste esa vez. Si no, reserva en la página web o llama al consultorio.',
   failed:
     'No pude completar la reserva por un problema del sistema. Intenta de nuevo en unos minutos.',
   askReceipt: 'Cuando pagues, envíame aquí el número de comprobante (por ejemplo 123456).',
@@ -115,6 +120,12 @@ export const MSG_FLOW = {
     '¡Gracias! La doctora revisará tu comprobante y confirmará tu consulta. Puedes ver el estado aquí:',
 } as const;
 
+/** Errores con un texto pensado para la web: aquí se dicen de otra forma. */
+const CLIENT_ERRORS: Record<string, string> = {
+  [RETURNING_AMBIGUOUS]: MSG_FLOW.ambiguous,
+  [NEW_ALREADY_EXISTS]: MSG_FLOW.clash,
+};
+
 /**
  * Confirmación «ya envié la captura a la doctora» (V-36): se registra como comprobante con esta
  * referencia, que no es un número bancario: `WA` + el id de la reserva (único). Así la reserva deja
@@ -125,8 +136,26 @@ export function whatsappProofReference(appointmentId: string): string {
 }
 
 const PROOF_SENT_ID = 'proof:sent';
-const PROOF_SENT_TEXT =
-  /^\s*(ya\b.*|listo\b.*|enviad[oa]\b.*|lo envi[eé]\b.*|hecho\b.*|ok\b.*|s[ií]\b.*|pagado\b.*)$/i;
+/** Frases que dicen que el comprobante YA se envió (sin tildes ni signos, ver `saysProofSent`). */
+const PROOF_SENT_TEXT = [
+  /^(ya|listo|hecho|ya esta|ya esta listo)$/,
+  /^((si|ok|listo|hecho|bueno|ya|esta) )*((se )?(lo|la|le) )?(envie|mande|enviad[oa]|mandad[oa])( (el|la|mi) (comprobante|captura|foto))?( (a la doctora|al whatsapp|por whatsapp))?$/,
+];
+
+/**
+ * ¿Dice que ya envió el comprobante? Solo frases completas y conocidas: «ok, ahora pago» o «ya no
+ * quiero» no cuentan, porque confirmarlo hace que la reserva deje de vencer. Ante la duda se
+ * vuelve a preguntar con el botón.
+ */
+export function saysProofSent(text: string): boolean {
+  const plain = text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}]+/gu, ' ')
+    .trim();
+  return PROOF_SENT_TEXT.some((pattern) => pattern.test(plain));
+}
 
 /**
  * Reserva paso a paso por WhatsApp (V-36, PROPUESTA). La conduce el servidor, no el modelo:
@@ -149,7 +178,7 @@ export class WhatsappBookingFlow {
   /** Devuelve true si el mensaje era del flujo (el asistente no debe verlo). */
   async handle(from: string, input: FlowInput): Promise<boolean> {
     const state = this.current(from);
-    const text = input.kind === 'text' ? input.text.trim() : '';
+    const text = input.kind === 'text' ? input.text.normalize('NFC').trim() : '';
 
     if (!state) {
       if (input.kind === 'choice' && input.id.startsWith(BOOK_CHOICE_PREFIX)) {
@@ -319,9 +348,9 @@ export class WhatsappBookingFlow {
     const answer =
       input.kind === 'choice'
         ? { 'minor:yes': true, 'minor:no': false }[input.id]
-        : /^s[ií]\b/i.test(text)
+        : YES.test(text)
           ? true
-          : /^no\b/i.test(text)
+          : NO.test(text)
             ? false
             : undefined;
     if (answer === undefined) {
@@ -469,10 +498,7 @@ export class WhatsappBookingFlow {
         return;
       }
       this.flows.delete(from);
-      await this.deps.client.sendText(
-        from,
-        error.message === RETURNING_AMBIGUOUS ? MSG_FLOW.ambiguous : error.message,
-      );
+      await this.deps.client.sendText(from, CLIENT_ERRORS[error.message] ?? error.message);
       return;
     }
     this.flows.delete(from);
@@ -593,7 +619,7 @@ export class WhatsappBookingFlow {
       }
       const sent =
         (input.kind === 'choice' && input.id === PROOF_SENT_ID) ||
-        (input.kind === 'text' && PROOF_SENT_TEXT.test(text));
+        (input.kind === 'text' && saysProofSent(text));
       if (!sent) {
         await this.askProofSent(from);
         return;

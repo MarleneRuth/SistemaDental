@@ -21,6 +21,12 @@ test('normaliza tildes, mayúsculas y signos', () => {
   assert.equal(normalizeText('  ¿Dónde   QUEDAN?  ').trim(), 'donde quedan');
 });
 
+test('urgencia: también si aparece al final de un mensaje largo', () => {
+  const long = `${'Quería contarles sobre mi hijo. '.repeat(12)}Tiene la cara hinchada`;
+  assert.ok(long.length > 300);
+  assert.equal(reply(long, ctx).rule, 'urgencia');
+});
+
 test('urgencia: mensaje de emergencia + WhatsApp, sin diagnóstico', () => {
   for (const msg of [
     'Tengo una urgencia',

@@ -81,16 +81,15 @@ export function ChatWidget({ context }: { context: ChatContext }) {
   const sessionId = useRef<string | undefined>(undefined);
   const checked = useRef(false);
 
-  // Al abrir por primera vez se pregunta si el asistente con IA está encendido.
+  // Al abrir por primera vez se pregunta si el asistente con IA está encendido. La respuesta se
+  // usa aunque el chat se haya cerrado mientras tanto: no se vuelve a preguntar.
   useEffect(() => {
     if (!open || checked.current) {
       return;
     }
     checked.current = true;
-    let active = true;
     apiFetch<AssistantStatus>('/assistant')
       .then((res) => {
-        if (!active) return;
         if (res?.enabled === true) {
           setStatus(res);
           setMode('ai');
@@ -101,13 +100,9 @@ export function ChatWidget({ context }: { context: ChatContext }) {
         }
       })
       .catch(() => {
-        if (!active) return;
         setMode('rules');
         setMessages([{ id: 0, from: 'bot', text: WELCOME }]);
       });
-    return () => {
-      active = false;
-    };
   }, [open]);
 
   const wasOpen = useRef(false);

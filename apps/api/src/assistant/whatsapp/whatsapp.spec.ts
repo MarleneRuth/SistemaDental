@@ -367,6 +367,26 @@ describe('WhatsappService con reservas (V-36)', () => {
     expect(assistant.handle).not.toHaveBeenCalled();
   });
 
+  it('una urgencia a mitad de la reserva la atiende el asistente, no el flujo', async () => {
+    const booking = { handle: jest.fn(async () => true) };
+    const { service, assistant } = setup({ booking });
+    const long = `${'Estoy reservando para mi hijo. '.repeat(12)}Tiene la cara hinchada`;
+    service.accept(
+      webhook([
+        textMsg('u1', 'reservar'),
+        textMsg('u2', 'me sangra mucho la encía'),
+        textMsg('u3', long),
+        textMsg('u4', 'Ana'),
+      ]),
+    );
+    await service.idle();
+    expect(assistant.handle).toHaveBeenCalledTimes(2);
+    expect(assistant.handle).toHaveBeenNthCalledWith(1, undefined, 'me sangra mucho la encía');
+    // El flujo sigue abierto y recibe lo demás
+    expect(booking.handle).toHaveBeenCalledTimes(2);
+    expect(booking.handle).toHaveBeenLastCalledWith(PATIENT, { kind: 'text', text: 'Ana' });
+  });
+
   it('lo que el flujo no toma va al asistente; una opción vieja recibe un aviso', async () => {
     const booking = { handle: jest.fn(async () => false) };
     const { service, assistant, sent } = setup({ booking });

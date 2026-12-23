@@ -3,18 +3,19 @@ import { ConfigService } from '@nestjs/config';
 import type { EntityManager } from 'typeorm';
 
 export const BOOKING_RATE_LIMITED =
-  'Hiciste varias reservas seguidas desde esta conexión. Completa el pago de las que tienes o escríbenos por WhatsApp.';
+  'Hiciste varias reservas seguidas desde esta conexión. Completa el pago de las que tienes, espera su confirmación o escríbenos por WhatsApp.';
 
 /** Las filas sirven para la ventana de 24 h; se guardan 48 h y luego se borran. */
 const RETENTION_HOURS = 48;
 
 /**
- * Límites de la reserva web por origen (F7 · API6, revisión C-02). Valores confirmados por el
+ * Límites de la reserva por origen (web: la IP; WhatsApp: el número que escribe) (F7 · API6, revisión C-02). Valores confirmados por el
  * propietario (2026-12-06): 3 reservas sin pagar a la vez y 10 por día.
  *
  * El tope de pendientes es por paciente, así que con un celular distinto en cada reserva se
  * podía apartar toda la agenda cada 8 minutos. Aquí se cuenta por origen (hash de la IP):
- * - reservas web que siguen apartando franja sin comprobante (`por_pagar`, plazo vigente);
+ * - reservas que siguen apartando franja (`por_pagar` con plazo vigente, o con un comprobante que
+ *   la doctora aún no confirma: cualquiera puede inventar uno);
  * - reservas web creadas en las últimas 24 h (un ritmo lento no rodea el límite).
  *
  * Corre dentro de la transacción de la reserva, con el candado del origen (el mismo de
@@ -37,8 +38,9 @@ export class PublicBookingLimitsService {
     const [usage] = await manager.query<{ today: string; active: string }[]>(
       `SELECT count(*) AS today,
               count(*) FILTER (
-                WHERE a.status = 'por_pagar' AND a.hold_expires_at >= now()
-                  AND NOT EXISTS (SELECT 1 FROM payment_proof pp WHERE pp.appointment_id = a.id)
+                WHERE a.status = 'por_pagar'
+                  AND (a.hold_expires_at >= now()
+                       OR EXISTS (SELECT 1 FROM payment_proof pp WHERE pp.appointment_id = a.id))
               ) AS active
          FROM public_booking_origin o
          JOIN appointment a ON a.id = o.appointment_id

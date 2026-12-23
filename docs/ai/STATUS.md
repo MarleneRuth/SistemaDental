@@ -20,6 +20,14 @@
 
 ## Estado
 
+- **Nueve fallos de la auditoría y de la revisión del PR (2026-12-23, Claude Code en Windows; as_of_sha base `1b89993`; rama local `fix/auditoria-grupo-1` en `C:\dev\sistema-dental-auditoria`; stage, commit y push a `feat/whatsapp-bot` autorizados el 2026-12-23):**
+  - Chat web: cerrarlo mientras carga ya no lo deja bloqueado.
+  - AUD-14: el comprobante aceptado quita el plazo de la cita; el vencimiento simultáneo ya no la cancela.
+  - AUD-06: un comprobante sin confirmar cuenta en el tope de 3 reservas por origen (cambia el conteo confirmado el 2026-12-06; el número sigue en 3). El horario sigue ocupado hasta que la doctora confirme o cancele.
+  - AUD-13: el correo escrito al volver a reservar va a `appointment.contact_email` (**migración nueva `1766200000000`**), no a la ficha.
+  - WhatsApp: AUD-09 y AUD-02 (solo el número que escribe identifica a un paciente; no se crean fichas que se confundan con otra), AUD-05 (topes e intentos por número), urgencias antes que la reserva, «sí» con tilde, y solo frases claras cuentan como comprobante enviado.
+  - **Validaciones ejecutadas:** build, lint, typecheck y prettier PASS; `pnpm test` PASS (API 194/194, web 43/43). Integración completa en 3 partes: 389/391; los 2 fallos eran franjas fijas corridas por una prueba nueva, se movió al final y su archivo quedó 17/17. E2E con `next start`, escritorio y celular por separado: 119 + 1 omitida; falló solo la prueba nueva del chat (esperaba deshabilitado el campo y no el botón), corregida: `chat.e2e.ts` 14/14. Las pruebas de AUD-14 y del chat fallan si se quita su corrección.
+  - **No ejecutado:** la integración y la E2E completas otra vez después de esos ajustes de pruebas; E2E con `next dev` (el modo de CI); CI; WhatsApp real con Meta. En el VPS faltan 4 migraciones (17659…17662).
 - **Primer grupo de la auditoría (2026-12-22, Claude Code en Windows; as_of_sha base `ac6281e`; rama local `fix/auditoria-grupo-1` en el worktree `C:\dev\sistema-dental-auditoria`; stage, commit y push a `feat/whatsapp-bot` autorizados el 2026-12-22):**
   - AUD-01 y AUD-07: la reserva web de pacientes nuevos comparte el límite de «Mis consultas» (antes no se bloqueaba, a propósito). Cuentan como intento un nombre y celular ya registrados y un CI repetido; 5 en 10 min bloquean 15 min. La franja ocupada se comprueba antes de mirar al paciente y responde siempre igual. Ver `appointments/MODULE.md`.
   - AUD-04 (solo el aviso): «El anticipo no se devuelve.» (V-15) antes de confirmar el horario, junto al QR y en el resumen de WhatsApp. Faltan política de privacidad, términos y aceptación.

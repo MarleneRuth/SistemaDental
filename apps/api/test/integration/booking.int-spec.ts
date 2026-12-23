@@ -462,6 +462,39 @@ describe('reserva pública (T-06, PostgreSQL real)', () => {
       expect(appt.patient_id).toBe(rows[0].id);
     });
 
+    it('al volver, el correo escrito no cambia la ficha: queda en la cita para sus avisos (AUD-13)', async () => {
+      const id = await insertPatient(ctx.db, {
+        givenNames: 'Carla',
+        firstSurname: 'Sin Correo',
+        phone: '71250001',
+      });
+      const res = await book(at(addDays(9), '08:00'), {
+        kind: 'returning',
+        firstName: 'Carla',
+        firstSurname: 'Sin Correo',
+        phoneCountryCode: '591',
+        phone: '71250001',
+        email: 'escrito@ejemplo.test',
+      }).expect(201);
+      const [patient] = await ctx.db.query('SELECT email FROM patient WHERE id = $1', [id]);
+      expect(patient.email).toBeNull();
+      expect(JSON.stringify(res.body)).not.toContain('escrito@');
+
+      const canceled = await ctx
+        .http()
+        .post(`/api/v1/admin/appointments/${res.body.id}/cancel`)
+        .set('Origin', TEST_WEB_ORIGIN)
+        .set('Cookie', cookie)
+        .send({ reason: 'Prueba' })
+        .expect((r) => expect(r.status).toBeLessThan(300));
+      expect(canceled.body.notice).toBe('queued');
+      const [mail] = await ctx.db.query(
+        'SELECT recipient_email FROM email_notification WHERE appointment_id = $1',
+        [res.body.id],
+      );
+      expect(mail.recipient_email).toBe('escrito@ejemplo.test');
+    });
+
     it('un menor que vuelve se reconoce con el celular de su apoderado', async () => {
       const id = await insertPatient(ctx.db, {
         givenNames: 'Tomás',

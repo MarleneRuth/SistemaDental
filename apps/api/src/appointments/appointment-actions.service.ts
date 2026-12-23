@@ -121,7 +121,7 @@ export class AppointmentActionsService {
   ): Promise<CancelAppointmentResponse> {
     const notice = await this.dataSource.transaction(async (manager): Promise<CancelNotice> => {
       const [row] = await manager.query<{ status: string; email: string | null }[]>(
-        `SELECT a.status, p.email
+        `SELECT a.status, COALESCE(p.email, a.contact_email) AS email
            FROM appointment a JOIN patient p ON p.id = a.patient_id
           WHERE a.id = $1 FOR UPDATE OF a`,
         [id],

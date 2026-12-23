@@ -1,4 +1,6 @@
 import { todayInClinicTimeZone, type PublicBooking } from '@sistema-dental/contracts';
+import { AppointmentHoldsService } from '../../src/appointments/appointment-holds.service';
+import { AuditService } from '../../src/audit/audit.service';
 import { HoldExpirationJob } from '../../src/appointments/hold-expiration.job';
 import { startTestApp, TEST_WEB_ORIGIN, type TestApp } from './helpers';
 
@@ -395,5 +397,52 @@ describe('comprobante de pago (T-07, PostgreSQL real)', () => {
         [booking.id],
       ),
     ).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('si el plazo vence mientras se guarda el comprobante, gana el comprobante (AUD-14)', async () => {
+    const booking = await reserve();
+    await ctx.db.query(
+      `UPDATE appointment SET hold_expires_at = now() + interval '2 seconds' WHERE id = $1`,
+      [booking.id],
+    );
+    // Detiene el envío del comprobante justo antes de confirmar su transacción.
+    const audit = ctx.app.get(AuditService);
+    const record = audit.record.bind(audit);
+    let arrived!: () => void;
+    let resume!: () => void;
+    const paused = new Promise<void>((resolve) => (arrived = resolve));
+    const gate = new Promise<void>((resolve) => (resume = resolve));
+    const spy = jest.spyOn(audit, 'record').mockImplementation(async (...args) => {
+      if (args[0].action === 'payment_proof_submitted') {
+        arrived();
+        await gate;
+      }
+      return record(...args);
+    });
+    try {
+      const proof = send(booking.id, 'CARRERA-1414').then((res) => res.status);
+      await paused;
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      const release = ctx.db.transaction((manager) =>
+        ctx.app.get(AppointmentHoldsService).releaseExpired(manager),
+      );
+      // Espera a que el vencimiento quede detenido en el candado de la cita
+      for (let i = 0; i < 50; i += 1) {
+        const [waiting] = await ctx.db.query(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        if (waiting.n > 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      resume();
+      expect(await proof).toBe(201);
+      expect(await release).not.toContain(booking.id);
+    } finally {
+      resume();
+      spy.mockRestore();
+    }
+    const [row] = await ctx.db.query('SELECT status FROM appointment WHERE id = $1', [booking.id]);
+    expect(row.status).toBe('por_pagar');
   });
 });

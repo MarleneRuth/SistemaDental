@@ -4,6 +4,7 @@ process.env.PUBLIC_BOOKING_MAX_ACTIVE_HOLDS_PER_ORIGIN = '2';
 process.env.PUBLIC_BOOKING_MAX_PER_DAY_PER_ORIGIN = '4';
 
 import { todayInClinicTimeZone } from '@sistema-dental/contracts';
+import { AppointmentsService } from '../../src/appointments/appointments.service';
 import { startTestApp, TEST_WEB_ORIGIN, type TestApp } from './helpers';
 
 /**
@@ -105,6 +106,52 @@ describe('límite de reservas web por origen (F7 · API6, PostgreSQL real)', () 
     await book().expect(429);
     await expireHolds();
     await book().expect(201);
+  });
+
+  it('un comprobante sin confirmar no libera el tope; al confirmarlo la doctora, sí (AUD-06)', async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      const res = await book().expect(201);
+      ids.push(res.body.id);
+      await ctx
+        .http()
+        .post(`/api/v1/appointments/${res.body.id}/payment-proof`)
+        .set('Origin', TEST_WEB_ORIGIN)
+        .send({ receiptNumber: `INVENTADO-${i}` })
+        .expect(201);
+    }
+    await book().expect(429);
+    await ctx.db.query(`UPDATE appointment SET status = 'confirmada' WHERE id = $1`, [ids[0]]);
+    await book().expect(201);
+  });
+
+  it('WhatsApp: los mismos topes por número, aunque cambie el nombre (AUD-05)', async () => {
+    const service = ctx.app.get(AppointmentsService);
+    const bookFrom = (phone: string, surname: string) =>
+      service.createWhatsappBooking(
+        {
+          treatmentId,
+          startsAt: nextSlot(),
+          patient: {
+            givenNames: 'Wapa',
+            firstSurname: surname,
+            secondSurname: null,
+            phoneCountryCode: '591',
+            phone,
+            isMinor: false,
+            guardianPhoneCountryCode: null,
+            guardianPhone: null,
+          },
+        },
+        {},
+      );
+    await bookFrom('73900001', 'Uno');
+    await bookFrom('73900001', 'Dos');
+    await expect(bookFrom('73900001', 'Tres')).rejects.toMatchObject({ status: 429 });
+    // Otro número no se ve afectado, y en la base no queda el número
+    await bookFrom('73900002', 'Cuatro');
+    const rows = await ctx.db.query('SELECT origin_hash FROM public_booking_origin');
+    expect(JSON.stringify(rows)).not.toContain('7390000');
   });
 
   it('tope diario: un ritmo lento no lo rodea (4 por día, aunque ninguna siga apartada)', async () => {

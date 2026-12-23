@@ -164,15 +164,20 @@ export class AppointmentsService {
   /**
    * Reserva por WhatsApp (V-36, PROPUESTA): las MISMAS reglas y la misma transacción que la web
    * (franja ofrecida, 3 pendientes, 8 minutos, restricción de superposición, aviso a la doctora),
-   * con origen `whatsapp` y el paciente de `PatientsService.findOrCreateForWhatsapp`.
+   * con origen `whatsapp` y el paciente de `PatientsService.findOrCreateForWhatsapp`. También los
+   * mismos topes y el mismo límite de intentos, contados por el número que escribe.
    */
   async createWhatsappBooking(
     input: WhatsappBookingRequest,
     ctx: RequestContext,
   ): Promise<PublicBooking> {
+    const { phoneCountryCode, phone } = input.patient;
+    const origin = this.lookups.originOfWhatsapp(phoneCountryCode, phone);
     return this.run(ctx, (manager) =>
-      this.insertBooking(manager, input, ctx, 'whatsapp', () =>
-        this.patients.findOrCreateForWhatsapp(manager, input.patient),
+      this.bookWithinLimits(manager, origin, ctx, () =>
+        this.insertBooking(manager, input, ctx, 'whatsapp', null, () =>
+          this.patients.findOrCreateForWhatsapp(manager, input.patient),
+        ),
       ),
     );
   }
@@ -224,9 +229,28 @@ export class AppointmentsService {
     ctx: RequestContext,
     onCreated?: OnBookingCreated,
   ): Promise<BookOutcome> {
+    const patient = dto.patient as unknown as BookingPatientRequest;
+    const contactEmail = patient.kind === 'returning' ? patient.email : null;
+    return this.bookWithinLimits(manager, this.lookups.originOf(ctx), ctx, async () => {
+      const created = await this.insertBooking(manager, dto, ctx, 'web', contactEmail, () =>
+        this.patients.findOrCreateForBooking(manager, patient),
+      );
+      // La clave de idempotencia se completa en esta misma transacción, con la respuesta SIN el
+      // nombre del paciente (solo lo usa el aviso a la doctora).
+      await onCreated?.(manager, withoutPatientName(created));
+      return created;
+    });
+  }
+
+  /** Reserva con los topes y el límite de intentos del `origin` (IP o número de WhatsApp). */
+  private async bookWithinLimits(
+    manager: EntityManager,
+    origin: string,
+    ctx: RequestContext,
+    insert: () => Promise<PublicBooking & { patientName: string }>,
+  ): Promise<BookOutcome> {
     // La reserva, de quien vuelve o de alguien nuevo, comparte el límite de intentos de «Mis
     // consultas» (RF-09): mismo origen, mismo candado y mismo bloqueo.
-    const origin = this.lookups.originOf(ctx);
     if (await this.lookups.lockAndCheckBlocked(manager, origin)) {
       return new HttpException(BLOCKED, HttpStatus.TOO_MANY_REQUESTS);
     }
@@ -234,16 +258,8 @@ export class AppointmentsService {
     await this.bookingLimits.assertWithinLimits(manager, origin);
 
     try {
-      const created = await this.insertBooking(manager, dto, ctx, 'web', () =>
-        this.patients.findOrCreateForBooking(
-          manager,
-          dto.patient as unknown as BookingPatientRequest,
-        ),
-      );
+      const created = await insert();
       await this.bookingLimits.record(manager, origin, created.id);
-      // La clave de idempotencia se completa en esta misma transacción, con la respuesta SIN el
-      // nombre del paciente (solo lo usa el aviso a la doctora).
-      await onCreated?.(manager, withoutPatientName(created));
       return created;
     } catch (error) {
       if (error instanceof HttpException && COUNTED_REJECTIONS.includes(error.message)) {
@@ -277,6 +293,7 @@ export class AppointmentsService {
     request: { treatmentId: string; startsAt: string },
     ctx: RequestContext,
     channel: 'web' | 'whatsapp',
+    contactEmail: string | null,
     resolvePatient: () => Promise<Patient>,
   ): Promise<PublicBooking & { patientName: string }> {
     const dto = request;
@@ -338,9 +355,9 @@ export class AppointmentsService {
       { id: string; starts_at: Date; ends_at: Date; hold_expires_at: Date }[]
     >(
       `INSERT INTO appointment (patient_id, treatment_id, starts_at, ends_at, status,
-                                deposit_cents, origin, hold_expires_at)
+                                deposit_cents, origin, hold_expires_at, contact_email)
        VALUES ($1, $2, $3::timestamptz, $3::timestamptz + make_interval(mins => $4::int),
-               'por_pagar', $5, $7, now() + make_interval(mins => $6::int))
+               'por_pagar', $5, $7, now() + make_interval(mins => $6::int), $8)
        RETURNING id, starts_at, ends_at, hold_expires_at`,
       [
         patient.id,
@@ -350,6 +367,8 @@ export class AppointmentsService {
         depositCents,
         BOOKING_HOLD_MINUTES,
         channel,
+        // Solo si la ficha no tiene correo: para los avisos de ESTA cita.
+        patient.email ? null : contactEmail,
       ],
     );
     if (!row) {
@@ -493,6 +512,12 @@ export class AppointmentsService {
         if (!proof) {
           throw new ConflictException(NOT_PENDING);
         }
+        // Quita el plazo: si el vencimiento ya esperaba esta fila, al continuar vuelve a mirarla y
+        // no la cancela. Sin cambiar la fila, seguiría con su foto anterior al comprobante.
+        await manager.query(
+          'UPDATE appointment SET hold_expires_at = NULL, updated_at = now() WHERE id = $1',
+          [id],
+        );
         await this.audit.record(
           {
             actorKind: 'anonymous',

@@ -236,13 +236,18 @@ function whatsappLinks(ctx: ChatContext, label = 'Escribir por WhatsApp'): ChatL
 
 const BOOK_LINK: ChatLink = { label: 'Reservar cita', href: '/reservar' };
 
+/** ¿El mensaje describe una urgencia? Mira el texto completo, sin recortarlo. */
+export function isEmergency(message: string): boolean {
+  return has(normalizeText(message), URGENCIA);
+}
+
 /** Elige la respuesta para el mensaje de la persona. Nunca falla: siempre hay una respuesta. */
 export function reply(message: string, ctx: ChatContext): ChatReply {
   const text = normalizeText(message.slice(0, MAX_MESSAGE_LENGTH));
   const whatsapp = (label?: string) => whatsappLinks(ctx, label);
   const writeUs = ctx.whatsappUrl ? ' Escríbenos por WhatsApp.' : '';
 
-  if (has(text, URGENCIA)) {
+  if (isEmergency(message)) {
     return {
       rule: 'urgencia',
       text:

@@ -23,6 +23,12 @@
 3. Auditoría de seguridad del código en `ac6281e`: 0 críticos, 0 altos, 4 medios, 11 bajos. Corregidos en local AUD-01, AUD-07 y el aviso del anticipo (rama `fix/auditoria-grupo-1`; ver `STATUS.md`). STAGE, COMMIT y PUSH a `feat/whatsapp-bot` autorizados el 2026-12-22. Pendiente: confirmar el CI.
 4. No encender la reserva por WhatsApp hasta corregir AUD-02, AUD-05 y AUD-09 y los hallazgos de la revisión del PR.
 
+## Sesión 2026-12-23
+
+1. as_of_sha `1b89993`. Corregidos en local los nueve fallos pendientes (AUD-02, 05, 06, 09, 13, 14, chat web y textos del bot), cada uno con prueba; detalle y validaciones en `STATUS.md`.
+2. STAGE, COMMIT y PUSH a `feat/whatsapp-bot` del fork: autorizados el 2026-12-23. Pendiente: confirmar el CI y, con autorización separada, aprobar el PR #2 y fusionarlo (squash) en `main`. DEPLOY aparte: exige 4 migraciones (17659…17662).
+3. Quedan de la auditoría: AUD-03, 08, 10, 11, 12, 15 y los textos legales de AUD-04.
+
 ## Última sesión (2026-11-30)
 
 1. Re-verificado Git: `05308de` versionado y subido por la desarrolladora; PR #1 existe en `upstream`.

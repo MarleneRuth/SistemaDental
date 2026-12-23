@@ -78,6 +78,11 @@ export class PublicLookupService {
     return this.audit.hashIp(ctx.ip) ?? 'desconocido';
   }
 
+  /** Origen de una reserva por WhatsApp (V-36): hash del número que escribe, que Meta autentica. */
+  originOfWhatsapp(dialCode: string, phone: string): string {
+    return this.originOf({ ip: `whatsapp:${dialCode}${phone}` });
+  }
+
   /**
    * Toma el candado del origen hasta el final de la transacción `manager` y dice si está
    * bloqueado. Lo usa también la reserva «ya estoy registrado» (RF-09 compartido).

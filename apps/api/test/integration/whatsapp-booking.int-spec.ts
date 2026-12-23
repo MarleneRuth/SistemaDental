@@ -180,6 +180,99 @@ describe('reserva por WhatsApp (V-36, PostgreSQL real)', () => {
     });
   });
 
+  describe('auditoría 2026-12-22', () => {
+    const failures = async () =>
+      (await ctx.db.query('SELECT count(*)::int AS n FROM public_lookup_attempt'))[0].n as number;
+    const asGuardian = (o: Partial<WhatsappBookingPatient>) =>
+      person({ isMinor: true, guardianPhoneCountryCode: '591', ...o });
+    afterEach(() => ctx.db.query('DELETE FROM public_lookup_attempt'));
+
+    it('AUD-09: escribir el celular de otro como apoderado no agrega citas a su ficha', async () => {
+      const id = await insertPatient(ctx.db, {
+        givenNames: 'Dora',
+        firstSurname: 'Ajena',
+        phone: '75000006',
+      });
+      await expect(
+        book(
+          at(addDays(6), '11:00'),
+          asGuardian({ givenNames: 'Dora', firstSurname: 'Ajena', guardianPhone: '75000006' }),
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        await ctx.db.query('SELECT 1 FROM appointment WHERE patient_id = $1', [id]),
+      ).toHaveLength(0);
+      expect(await failures()).toBe(1);
+    });
+
+    it('AUD-02: no crea una ficha gemela; la víctima sigue pudiendo reservar en la web', async () => {
+      await insertPatient(ctx.db, { givenNames: 'Ana', firstSurname: 'Gemela', phone: '75000002' });
+      await expect(
+        book(
+          at(addDays(6), '11:00'),
+          asGuardian({
+            givenNames: 'Ana Maria',
+            firstSurname: 'Gemela',
+            guardianPhone: '75000002',
+          }),
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await ctx
+        .http()
+        .post('/api/v1/appointments')
+        .set('Origin', TEST_WEB_ORIGIN)
+        .send({
+          treatmentId,
+          startsAt: at(addDays(6), '11:00'),
+          patient: {
+            kind: 'returning',
+            firstName: 'Ana',
+            firstSurname: 'Gemela',
+            phoneCountryCode: '591',
+            phone: '75000002',
+            email: 'ana@ejemplo.test',
+          },
+        })
+        .expect(201);
+    });
+
+    it('padre e hijo con el mismo nombre y número no comparten ficha (409)', async () => {
+      const father = person({ secondSurname: 'Rojas' });
+      await insertPatient(ctx.db, {
+        givenNames: father.givenNames,
+        firstSurname: father.firstSurname,
+        secondSurname: 'Rojas',
+        phone: father.phone,
+      });
+      const son = {
+        ...father,
+        isMinor: true,
+        guardianPhoneCountryCode: '591' as const,
+        guardianPhone: father.phone,
+      };
+      await expect(book(at(addDays(5), '11:00'), son)).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        book(at(addDays(5), '11:00'), { ...father, secondSurname: 'Vargas' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await book(at(addDays(5), '11:00'), father);
+    });
+
+    it('5 intentos con datos de otros bloquean ese número, no a los demás', async () => {
+      await insertPatient(ctx.db, { givenNames: 'Eva', firstSurname: 'Tanteo', phone: '75000007' });
+      const guess = asGuardian({
+        givenNames: 'Eva',
+        firstSurname: 'Tanteo',
+        guardianPhone: '75000007',
+      });
+      const slot = at(addDays(4), '11:00');
+      for (let i = 0; i < 5; i += 1) {
+        await expect(book(slot, guess)).rejects.toBeInstanceOf(ConflictException);
+      }
+      await expect(book(slot, guess)).rejects.toMatchObject({ status: 429 });
+      await book(slot, person());
+    });
+  });
+
   it('no registra intentos del límite de «Mis consultas»', async () => {
     const [count] = await ctx.db.query('SELECT count(*)::int AS n FROM public_lookup_attempt');
     expect(count.n).toBe(0);

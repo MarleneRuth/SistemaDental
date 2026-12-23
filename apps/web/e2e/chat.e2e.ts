@@ -40,6 +40,27 @@ test.describe('chat de ayuda', () => {
     await expect(page.getByRole('button', { name: 'Chat de ayuda' })).toBeFocused();
   });
 
+  test('cerrarlo antes de que cargue no lo deja bloqueado al volver a abrirlo', async ({
+    page,
+  }) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/v1/assistant', async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await page.reload();
+    const open = page.getByRole('button', { name: 'Chat de ayuda' });
+    await open.click();
+    await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    release();
+    await open.click();
+    await page.getByLabel('Escribe tu pregunta').fill('¿Qué precio tiene?');
+    await page.getByRole('button', { name: 'Enviar' }).click();
+    await expect(log(page)).toContainText(/Bs \d+,\d{2}/);
+  });
+
   test('una urgencia muestra el mensaje de emergencia y el WhatsApp', async ({ page }) => {
     await page.getByLabel('Escribe tu pregunta').fill('Tengo una urgencia, me sangra la encía');
     await page.getByRole('button', { name: 'Enviar' }).click();
