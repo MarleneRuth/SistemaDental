@@ -21,6 +21,18 @@ test.describe('Content-Security-Policy', () => {
     expect(a).not.toBe(b);
   });
 
+  test('las páginas llevan las cabeceras fijas de seguridad', async ({ request }) => {
+    for (const path of ['/', '/reservar', '/panel/login']) {
+      const headers = (await request.get(path)).headers();
+      expect(headers['strict-transport-security']).toBe('max-age=31536000; includeSubDomains');
+      expect(headers['x-content-type-options']).toBe('nosniff');
+      expect(headers['referrer-policy']).toBe('same-origin');
+    }
+    // /api conserva las cabeceras de la API (helmet), sin las de la web encima.
+    const api = await request.get('/api/v1/health');
+    expect(api.headers()['referrer-policy']).toBe('no-referrer');
+  });
+
   test('la página se hidrata sin violaciones y un script inyectado no corre', async ({ page }) => {
     const violations: string[] = [];
     page.on('console', (m) => {

@@ -20,6 +20,12 @@
 
 ## Estado
 
+- **Next.js 15.5.31 y cabeceras de la web (2026-12-24, Claude Code en Windows; as_of_sha base `2152295` = `main` con los PR #2 y #3 fusionados; rama `fix/next-15.5.31`; stage, commit, push, PR, fusión, respaldo y DEPLOY autorizados por el propietario el 2026-12-28):**
+  - `next` y `@next/eslint-plugin-next` pasan de 15.5.29 a 15.5.31 (actualización de seguridad del 2026-12-15, 8 vulnerabilidades).
+  - Las páginas envían `Strict-Transport-Security`, `X-Content-Type-Options` y `Referrer-Policy: same-origin` (`next.config.ts`); `/api` conserva las de helmet. Prueba nueva en `csp.e2e.ts`.
+  - **Validaciones ejecutadas:** build, lint, typecheck y prettier PASS; unitarias API 203/203 y web 43/43; integración completa 399/399; E2E: con `next start`, celular 62/62; escritorio 60 + 1 omitida y 1 fallo por tiempo en `patients.e2e.ts` con el procesador al 99 %. Repetida con las dos mitades en paralelo falló 1 de cada 4 en cada tamaño; en solitario pasó 6/6 (3 por tamaño, 16–20 s de un límite de 30 s).
+  - **No ejecutado:** E2E con `next dev` (el modo de CI); CI; despliegue.
+- **Servidor, revisado en solo lectura el 2026-12-24 (autorizado por el propietario):** corre `f60dd3e`; servicios activos, base conectada y `NODE_ENV=production` en las dos unidades. **El SSL ya funciona** en `https://sonrisas.devsure.dev` (sustituye a las notas «sin SSL»). No se encontró ningún respaldo de la base. Migraciones aplicadas: no comprobadas en la base.
 - **Seis hallazgos restantes de la auditoría (2026-12-23, Claude Code en Windows; as_of_sha base `d0a059d` = `main` con el PR #2 fusionado con squash y CI 3/3 en verde; rama `fix/auditoria-grupo-2`; stage, commit, push y PR hacia `main` autorizados el 2026-12-24):**
   - AUD-10 y AUD-12: el bloqueo de 5 fallos se cuenta por usuario y conexión, igual si el usuario no existe; tope de 100 fallos por usuario entre todas las conexiones. Cambia ADR-012, confirmado por el propietario el 2026-12-24.
   - AUD-11: cambiar la contraseña olvida las demás conexiones conocidas.

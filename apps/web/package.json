@@ -14,13 +14,13 @@
   },
   "dependencies": {
     "@sistema-dental/contracts": "workspace:*",
-    "next": "15.5.29",
+    "next": "15.5.31",
     "react": "19.1.10",
     "react-dom": "19.1.10",
     "server-only": "0.0.1"
   },
   "devDependencies": {
-    "@next/eslint-plugin-next": "15.5.29",
+    "@next/eslint-plugin-next": "15.5.31",
     "@node-rs/argon2": "2.2.2",
     "@playwright/test": "1.65.1",
     "@sistema-dental/config": "workspace:*",

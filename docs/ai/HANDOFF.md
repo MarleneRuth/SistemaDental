@@ -36,6 +36,13 @@
 3. Bloqueo por usuario y conexión (ADR-012): confirmado por el propietario el 2026-12-24. De la auditoría quedan los textos legales de AUD-04.
 4. DEPLOY: exige 5 migraciones (17659…17663) y `NODE_ENV=production` en el servidor.
 
+## Sesión 2026-12-24
+
+1. PR #3 fusionado con squash en `main` (`2152295`). No quedan PR abiertos.
+2. Next.js 15.5.31 y cabeceras de la web en la rama local `fix/next-15.5.31` (ver `STATUS.md`). STAGE, COMMIT, PUSH, PR, fusión, respaldo de la base y DEPLOY autorizados el 2026-12-28. La fusión necesita la aprobación de otra persona.
+3. Antes del DEPLOY: respaldo de la base (no hay ninguno) y las 5 migraciones (17659…17663). El SSL y `NODE_ENV=production` ya están en el servidor.
+4. Falta para operar: restablecer la contraseña del dentista (no existe ni en el panel ni por consola), envío real de correos (`UnconfiguredMailer`) y crear citas desde el panel. Necesitan decisión del propietario.
+
 ## Última sesión (2026-11-30)
 
 1. Re-verificado Git: `05308de` versionado y subido por la desarrolladora; PR #1 existe en `upstream`.
