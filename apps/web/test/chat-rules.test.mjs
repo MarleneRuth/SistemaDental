@@ -173,6 +173,23 @@ test('todos los atajos tienen respuesta propia (ninguno cae en la respuesta por 
   }
 });
 
+test('cada atajo lleva a su respuesta predefinida (el chat funciona sin IA)', () => {
+  const expected = {
+    Horarios: 'horarios',
+    Ubicación: 'ubicacion',
+    Tratamientos: 'tratamientos',
+    Precios: 'precios',
+    'Reservar cita': 'reservar',
+    'Tengo una urgencia': 'urgencia',
+  };
+  assert.deepEqual([...QUICK_REPLIES].sort(), Object.keys(expected).sort());
+  for (const [quick, rule] of Object.entries(expected)) {
+    const r = reply(quick, ctx);
+    assert.equal(r.rule, rule, quick);
+    assert.ok(r.text.length > 0, quick);
+  }
+});
+
 test('nunca devuelve HTML ni enlaces a otros sitios que no sean WhatsApp o la reserva', () => {
   for (const msg of ['horarios', 'urgencia', 'precios', 'cancelar', 'asdf', 'tengo caries']) {
     for (const l of reply(msg, ctx).links) {
