@@ -40,6 +40,31 @@ test.describe('chat de ayuda', () => {
     await expect(page.getByRole('button', { name: 'Chat de ayuda' })).toBeFocused();
   });
 
+  test('cada atajo responde con su respuesta predefinida, sin enviar nada a la IA', async ({
+    page,
+  }) => {
+    const sentToAi: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().includes('/assistant')) sentToAi.push(r.url());
+    });
+    const expected: Array<[string, string | RegExp]> = [
+      ['Horarios', 'franjas de 45 minutos'],
+      ['Ubicación', /Estamos en|dirección exacta/],
+      ['Tratamientos', 'Estos son los tratamientos del consultorio'],
+      ['Precios', /La consulta cuesta Bs \d+,\d{2}/],
+      ['Reservar cita', 'Puedes reservar en línea'],
+      ['Tengo una urgencia', 'acude de inmediato a un servicio de emergencias'],
+    ];
+    for (const [shortcut, answer] of expected) {
+      await page
+        .getByRole('group', { name: 'Atajos' })
+        .getByRole('button', { name: shortcut })
+        .click();
+      await expect(log(page)).toContainText(answer);
+    }
+    expect(sentToAi).toEqual([]);
+  });
+
   test('cerrarlo antes de que cargue no lo deja bloqueado al volver a abrirlo', async ({
     page,
   }) => {
