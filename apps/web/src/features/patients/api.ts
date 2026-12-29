@@ -6,6 +6,9 @@ import type {
   CreatePatientRequest,
   PatientRecord,
   PatientWriteResponse,
+  Radiograph,
+  UpdateRadiographRequest,
+  UploadRadiographFields,
   SaveClinicalVersionResponse,
   UpdatePatientRequest,
 } from '@sistema-dental/contracts';
@@ -29,6 +32,21 @@ export const patientsApi = {
     apiFetch<PatientWriteResponse>('/admin/patients', { method: 'POST', body }),
   update: (id: string, body: UpdatePatientRequest) =>
     apiFetch<PatientWriteResponse>(`/admin/patients/${id}`, { method: 'PATCH', body }),
+  /** Radiografías (V-38): solo datos; el archivo se pide con `radiographFilePath`. */
+  radiographs: (id: string) => apiFetch<Radiograph[]>(`/admin/patients/${id}/radiographs`),
+  uploadRadiograph: (id: string, file: File, fields: UploadRadiographFields) => {
+    const body = new FormData();
+    body.append('kind', fields.kind);
+    body.append('takenOn', fields.takenOn);
+    if (fields.description) body.append('description', fields.description);
+    body.append('file', file);
+    return apiFetch<Radiograph>(`/admin/patients/${id}/radiographs`, { method: 'POST', body });
+  },
+  updateRadiograph: (id: string, radiographId: string, body: UpdateRadiographRequest) =>
+    apiFetch<Radiograph>(`/admin/patients/${id}/radiographs/${radiographId}`, {
+      method: 'PATCH',
+      body,
+    }),
 };
 
 /** `2030-05-10` -> `10/05/2030` (formato de pantalla, RNF-11). */

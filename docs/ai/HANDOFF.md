@@ -1,9 +1,10 @@
 # HANDOFF — continuidad
 
-**as_of_sha:** merge de `upstream/main` (`c3be360`) en `feat/whatsapp-bot` (sin push) · **Fecha:** 2026-12-21 (tarde, America/La_Paz) · **Procedencia:** Claude Code, repositorio local; validaciones en `STATUS.md`; PR y CI NO VERIFICADO.
+**as_of_sha:** `2152295` (`main` = `upstream/main`) + `feat/radiografias` sin versionar · **Fecha:** 2026-12-29 (America/La_Paz) · **Procedencia:** Claude Code, repositorio local; validaciones en `STATUS.md`; PR y CI NO VERIFICADO.
 
 ## Resumen de continuidad (≤25 líneas)
 
+- **2026-12-29:** PR #2 (WhatsApp, marca, panel) y PR #3 (auditoría) ya están en `upstream/main`. Nueva rama `feat/radiografias` con V-38 (radiografías en la ficha) **sin versionar**; migración `1766400000000` aplicada en local. Pendientes de autorización separada: stage, commit, push y PR. Ver `STATUS.md`.
 - Proyecto: Renovando Sonrisas / Sistema Dental.
 - `upstream/main`: `eb742bf` = PR #1 fusionado con squash (`8cd6eeb`: T-01…T-18, V-26/V-27/V-28, pago en `/reserva/[id]`, paleta, T-16) + 3 commits F7 de seguridad. `origin/main` sigue en `8402a8f`.
 - **`309f653`** en `feat/portal-anticipo-avisos-telegram` (subida a `origin` el 2026-12-16): portal rediseñado, anticipo 10–30 Bs (V-32) y aviso por Telegram al reservar (V-33). Parte de `51a4d97`, no de `upstream/main`: rebasar antes de abrir PR. Sin PR abierto.

@@ -89,6 +89,11 @@ Los campos `?` son opcionales; `PK`/`FK`/`UNIQUE` indican restricciones propuest
 - `id uuid PK`; `appointment_id uuid FK appointment`; `action varchar`; `old_value jsonb?`; `new_value jsonb?`; `performed_by uuid FK dentist_user?`; `performed_at timestamptz`.
 - Solo INSERT. Anota reprogramaciones, confirmaciones, cancelaciones y cierre; los eventos automáticos quedan identificados como `system` según política acordada.
 
+### `patient_radiograph` — radiografías del paciente (V-38, PROPUESTA) 🆕 2026-12-29
+
+- `id uuid PK`; `patient_id uuid FK patient NOT NULL`; `kind` ∈ `periapical|panoramica|bitewing|oclusal|otra`; `taken_on date NOT NULL`; `description varchar(500)?` (no vacía); `mime_type` ∈ `image/png|application/pdf`; `file_name varchar(120)`; `bytes bytea NOT NULL`; `size_bytes integer` = `octet_length(bytes)`, 1 byte a 10 MB; `sha256 char(64)`; `created_at/by`, `updated_at/by` (FK `dentist_user`). Índice `(patient_id, taken_on DESC)`.
+- Dato clínico: solo la doctora; el archivo no cambia y no se borra desde la app; cambios de datos auditados sin los bytes. Migración `1766400000000-CreatePatientRadiographs`.
+
 ### `audit_log` — auditoría transversal (RF-27, RNF-08)
 
 - `id uuid PK`; `actor_user_id uuid FK dentist_user?`; `actor_kind` (`dentist`, `system`, `anonymous` para intentos de login); `entity_type varchar`; `entity_id uuid?`; `action varchar`; `before_json jsonb?`; `after_json jsonb?`; `request_id varchar?`; `ip_hash char(64)?` (HMAC-SHA256 con `AUDIT_IP_SALT`); `occurred_at timestamptz`. **Implementada** (B-04).

@@ -44,3 +44,17 @@ Pacientes de la clínica. Los crea la doctora desde el panel (origen `dentist`);
 
 - `findOrCreateForWhatsapp(manager, input)`: nombres, apellidos, celular = número de WhatsApp, `isMinor` y, si es menor, el celular del apoderado. Busca con la regla de `patient-lookup.ts` (todos los nombres + primer apellido) **solo con el número que escribe**, que Meta autentica (como celular propio o del apoderado de la ficha); el celular de apoderado que se escribe no prueba nada (AUD-09). Mismo candado por (apellido, celular) que la web. 1 coincidencia → se usa, salvo que sea otra persona (otro segundo apellido, o uno menor y el otro no) → 409; varias → 409 `RETURNING_AMBIGUOUS`; ninguna → si se confundiría con otro paciente, 409 `NEW_ALREADY_EXISTS`, igual que en la web (AUD-02); si no, se crea con origen `whatsapp`, sin CI, correo ni fecha de nacimiento (la doctora los completa en el panel).
 - Origen `whatsapp` en la base desde la migración `1766000000000-AllowWhatsappOrigin`. En el panel se muestra «Por WhatsApp» / «Reserva por WhatsApp».
+
+## Radiografías (V-38, PROPUESTA)
+
+- Tabla `patient_radiograph` (migración `1766400000000-CreatePatientRadiographs`): tipo (`periapical`, `panoramica`, `bitewing`, `oclusal`, `otra`), fecha de la toma, descripción (≤500) y el archivo en `bytea` (decisión de la propietaria: en la base, como las imágenes del portal).
+- **Solo PDF** (decisión de la propietaria, 2026-12-29; primero eran PNG o PDF), decidido por los primeros bytes; hasta 10 MB (multer corta con 413; la base lo vuelve a exigir). Nombre del archivo saneado y con la extensión del tipo real.
+- Rutas (solo panel, con sesión y `Origin`):
+  - `GET /admin/patients/:id/radiographs`: datos, sin el archivo, de la más reciente a la más antigua.
+  - `POST /admin/patients/:id/radiographs`: multipart, campo `file` + `kind`, `takenOn`, `description`. Fecha no posterior a hoy (La Paz).
+  - `PATCH /admin/patients/:id/radiographs/:radiographId`: tipo, fecha y descripción. **El archivo no se reemplaza.**
+  - `GET …/:radiographId/file`: el archivo `inline` (para el visor del panel: CSP `frame-ancestors 'self'` y `X-Frame-Options: SAMEORIGIN`, porque una CSP más estricta deja en blanco el lector de PDF del navegador); con `?download=1`, adjunto con CSP `default-src 'none'`. Siempre `Cache-Control: private, no-store` y `nosniff`.
+- **Sin DELETE:** son datos clínicos (AGENTS.md, inmutabilidad clínica). Una radiografía de otro paciente da 404.
+- Auditoría: `radiograph_uploaded`, `radiograph_updated` (antes y después) y `radiograph_downloaded`; nunca los bytes. Verla en la ficha no se audita aparte: abrir la ficha ya se audita.
+- Web: `RadiographsPanel` en la ficha (`/panel/pacientes/[id]`, sección «Radiografías»): filtro por tipo, visor con fecha y descripción, Descargar, Editar, Comparar (dos lado a lado) y Pantalla completa (`RadiographFullscreen`: uno o dos PDF lado a lado con el lector del navegador para acercar, páginas e imprimir; Escape cierra). En la tarjeta, ícono del PDF con su nombre; en el visor, el PDF en un marco. Los enlaces de arriba de la ficha saltan a cada sección; todo queda montado para no perder lo que se escribe en la historia clínica.
+- Pruebas: `radiographs.int-spec.ts`, `radiographs-migration.int-spec.ts`, E2E `radiographs.e2e.ts`. Solo archivos sintéticos: nunca radiografías reales en Git, logs ni pruebas.

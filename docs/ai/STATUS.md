@@ -1,8 +1,8 @@
 # STATUS — Estado vigente
 
-**Fecha de captura:** 2026-12-21 14:52 (America/La_Paz, -04:00); antes 2026-12-18.
+**Fecha de captura:** 2026-12-29 (America/La_Paz, -04:00); antes 2026-12-21.
 **Procedencia:** Claude Code en el repositorio local (Linux, Node 24.22.1): `git status`, `git ls-remote origin` el 2026-12-21, lectura de código y validaciones de esta sesión. `gh` no instalado: PR y CI **NO VERIFICADO**.
-**as_of_sha (HEAD local):** merge de `upstream/main` (`c3be360`) en `feat/whatsapp-bot` sobre `934be0f` (autorizado por la propietaria el 2026-12-21; **sin push**). `origin/feat/whatsapp-bot` en `bee7553`; PR #2 (`feat/whatsapp-bot` → `upstream/main`) estaba «no mergeable» antes de este merge.
+**as_of_sha (HEAD local):** rama `feat/radiografias` = `upstream/main` (`598c1b1`, con los PR #2, #3 y #4) + 2 commits de V-38 (radiografías) y de la prueba del chat. Commit autorizado por la propietaria el 2026-12-29; push pendiente desde su terminal (esta no tiene credenciales de GitHub).
 
 ## Git observado (2026-12-16)
 
@@ -20,6 +20,11 @@
 
 ## Estado
 
+- **Radiografías en la ficha del paciente (V-38, PROPUESTA; commits en `feat/radiografias` sobre `598c1b1`, 2026-12-29, pedido de la propietaria):**
+  - Sección «Radiografías» en `/panel/pacientes/[id]` como el mockup aprobado: subir solo PDF (≤10 MB) con tipo, fecha y descripción; filtro por tipo; visor con el PDF dentro del panel, fecha, descripción, Descargar, Editar, Comparar y Pantalla completa (uno o dos PDF con el lector del navegador; la lupa propia se quitó al pasar a solo PDF). Enlaces de sección arriba de la ficha (Datos y consultas, Historia clínica, Radiografías).
+  - API solo panel; archivos en `patient_radiograph` (`bytea`); sin DELETE; auditoría sin bytes. Migración `1766400000000-CreatePatientRadiographs`, **aplicada en la base local** el 2026-12-29. Al pasar a solo PDF se cambió la migración (no estaba versionada) y, en la base local, se borraron 3 PNG de prueba (copias del mockup) y el CHECK de `mime_type` quedó como en la migración. ADR-017, §6.12, `apps/api/src/patients/MODULE.md`.
+  - **Validaciones (2026-12-29):** format, lint, typecheck PASS; API 203/203, web 43/43; integración **408/408** (37 suites; nuevas `radiographs` 8 y `radiographs-migration` 1); E2E `radiographs`, `patient-record` y `patients` 12/12 (escritorio y celular-360). Capturas del componente real con dibujos inventados (no radiografías).
+  - **No ejecutado:** E2E completo, build del web. Integración y E2E corridos con `WHATSAPP_ENABLED=false` porque el `.env` local tiene `WHATSAPP_VERIFY_TOKEN` vacío (la línea solo tiene un comentario).
 - **Next.js 15.5.31 y cabeceras de la web (2026-12-24, Claude Code en Windows; as_of_sha base `2152295` = `main` con los PR #2 y #3 fusionados; rama `fix/next-15.5.31`; stage, commit, push, PR, fusión, respaldo y DEPLOY autorizados por el propietario el 2026-12-28):**
   - `next` y `@next/eslint-plugin-next` pasan de 15.5.29 a 15.5.31 (actualización de seguridad del 2026-12-15, 8 vulnerabilidades).
   - Las páginas envían `Strict-Transport-Security`, `X-Content-Type-Options` y `Referrer-Policy: same-origin` (`next.config.ts`); `/api` conserva las de helmet. Prueba nueva en `csp.e2e.ts`.
@@ -311,4 +316,4 @@ Ambas pruebas se vieron fallar contra el código anterior (8 fallos) y pasar con
 
 **Fecha de captura (sección anterior):** 2026-12-02 18:40 (America/La_Paz, -04:00).
 **Procedencia:** Claude Code en el repositorio local `/home/ruth/Documents/Dental_Clinic/SistemaDental` (Linux): `git status`, `git log`, `git ls-remote` de `origin` y `upstream` (incluidas las referencias `refs/pull/*`), lectura de código y ejecución local de todas las validaciones (ver abajo). `gh` no está instalado: estado del PR, CI y protección de `main` **NO VERIFICADO**. Forgejo: NO VERIFICADO.
-**as_of_sha (HEAD local):** `8ce8aa8` en `feat/reservas-agenda-historia-clinica`, **con cambios sin versionar** (pago en `/reserva/[id]`, paleta/logo/animaciones y T-16, ver abajo).
+**as_of_sha (HEAD local):** rama `feat/radiografias` = `upstream/main` (`598c1b1`, con los PR #2, #3 y #4) + 2 commits de V-38 (radiografías) y de la prueba del chat. Commit autorizado por la propietaria el 2026-12-29; push pendiente desde su terminal (esta no tiene credenciales de GitHub).

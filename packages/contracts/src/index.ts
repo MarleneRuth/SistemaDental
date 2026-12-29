@@ -18,6 +18,7 @@ export * from './patient-record';
 export * from './patients';
 export * from './phone';
 export * from './public-lookup';
+export * from './radiographs';
 export * from './reschedule-appointment';
 export * from './scheduling';
 export * from './treatments';

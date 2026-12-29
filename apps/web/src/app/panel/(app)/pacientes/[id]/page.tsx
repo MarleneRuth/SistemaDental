@@ -14,11 +14,14 @@ import {
 } from '@/features/agenda/dates';
 import { formatBirthDate, formatPhone, patientsApi } from '@/features/patients/api';
 import { ClinicalHistoryPanel } from '@/features/patients/ClinicalHistoryPanel';
+import { RadiographsPanel } from '@/features/patients/RadiographsPanel';
 
 /**
  * Ficha del paciente (T-14): contacto y consultas en una sola pantalla. Cada vez que se abre
  * queda registrada en la auditoría (sin copiar el contenido). La historia clínica por versiones
- * vive en `ClinicalHistoryPanel` (T-15).
+ * vive en `ClinicalHistoryPanel` (T-15) y las radiografías en `RadiographsPanel` (V-38). Los
+ * enlaces de arriba saltan a cada sección: todo queda montado, así no se pierde lo que se está
+ * escribiendo en la historia clínica.
  */
 const PATIENT_ORIGIN_LABEL: Record<PatientOrigin, string> = {
   web: 'Desde el portal',
@@ -55,6 +58,20 @@ export default function PatientRecordPage() {
             {record.patient.fullName}{' '}
             {record.patient.isMinor ? <span className="badge badge-off">Menor</span> : null}
           </h1>
+
+          <nav aria-label="Secciones de la ficha">
+            <ul className="patient-tabs">
+              <li>
+                <a href="#contacto">Datos y consultas</a>
+              </li>
+              <li>
+                <a href="#historia">Historia clínica</a>
+              </li>
+              <li>
+                <a href="#radiografias">Radiografías</a>
+              </li>
+            </ul>
+          </nav>
 
           <section className="section card" aria-labelledby="contacto">
             <h2 id="contacto">Datos de contacto</h2>
@@ -157,6 +174,8 @@ export default function PatientRecordPage() {
           </section>
 
           <ClinicalHistoryPanel patientId={id} />
+
+          <RadiographsPanel patientId={id} />
         </>
       ) : null}
     </>
